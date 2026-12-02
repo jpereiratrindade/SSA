@@ -1,0 +1,14 @@
+{
+  "status": "pass",
+  "sequence": [
+    "current local package",
+    "previous CI package 82139eb",
+    "current local package"
+  ],
+  "same_record_after_upgrade_and_rollback": {
+    "transcript_id": "dd2ab5c9387713e30506f4bf508b92c1",
+    "version": 1,
+    "content_sha256": "f5d530854d35aa7adfac1e59e59a318a4605d33190411f2979d894465ea919f9",
+    "integrity": "intact"
+  }
+}

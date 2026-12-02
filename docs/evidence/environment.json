@@ -1,0 +1,12 @@
+{
+  "system": "Linux-7.3.6-200.fc44.x86_64-x86_64-with-glibc2.43",
+  "compiler": "g++ (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)",
+  "cmake": "cmake version 4.3.0",
+  "node": "v24.19.0",
+  "openssl": "3.5.9",
+  "python": "3.14.10",
+  "model_bin_sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+  "native_binary_bytes": 845112,
+  "web_bundle_sha256": "01db9195baa25a032bc8b630cca04357d8588f03e7a5c70f10d53a33cf875518",
+  "offline_runtime": "unshare --user --map-root-user --net, loopback up, no external interfaces or routes"
+}

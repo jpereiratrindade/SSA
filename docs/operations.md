@@ -112,3 +112,29 @@ python3 scripts/demo.py --kernel-root ../SSA-K \
   --model ../SSA-K/local/cpu-model --python ../SSA-K/.venv/bin/python
 # Abra http://127.0.0.1:8790 e use o código de local/demo/access-code.
 ```
+
+O ensaio local também passou em namespace sem interfaces externas nem rota,
+sem Studio acessível. Reprodução em Linux com user namespaces e iproute2:
+
+```bash
+SSAK_ROOT="$PWD/../SSA-K" \
+SSAK_MODEL="$PWD/../SSA-K/local/cpu-model" \
+SSAK_PYTHON="$PWD/../SSA-K/.venv/bin/python" \
+SSA_FIXTURES="$PWD/../SSA-K/local/fixtures" \
+SSA_CHROMIUM=/var/home/jpereiratrindade/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome \
+unshare --user --map-root-user --net sh -c \
+  'ip link set lo up && python3 tests/real_kernel.py'
+```
+
+Rollback foi testado com pacote real baixado do CI `82139eb`, checksum conferido:
+
+```bash
+python3 tests/package_recovery.py \
+  --old-prefix local/previous-package/package --new-prefix local/install \
+  --kernel-prefix local/demo/kernel --kernel-config local/demo/kernel.json \
+  --host-config local/demo/ssa.json --evidence local/evidence/package-recovery.json
+```
+
+Esse teste exige a demonstração previamente alimentada e encerrada, e recusa
+portas ocupadas. Ele inicia apenas os processos próprios, compara leitura/revisão,
+exportação e integridade na sequência atual/anterior/atual e encerra os processos.

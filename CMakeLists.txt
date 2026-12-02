@@ -35,3 +35,5 @@ add_custom_target(bundle_manifest ALL
  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/bundle_manifest.py ${CMAKE_CURRENT_BINARY_DIR}/web-manifest.json
  BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/web-manifest.json)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/web-manifest.json DESTINATION share/ssa)
+install(FILES docs/operations.md docs/contracts.md DESTINATION share/doc/ssa/docs)
+install(DIRECTORY docs/adr DESTINATION share/doc/ssa/docs)
