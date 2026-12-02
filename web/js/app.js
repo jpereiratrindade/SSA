@@ -92,7 +92,7 @@ async function open(id,version=-1,force=false){
  }
  $('segments').replaceChildren(fragment);$('save').disabled=true;$('export-info').textContent='';
 }
-$('version').onchange=async()=>{try{await open(selected.transcript_id,Number($('version').value));}catch(e){failure(e);}};
+$('version').onchange=async()=>{try{await open(selected.transcript_id,Number($('version').value));}catch(e){failure(e);}finally{$('version').value=String(selected.selected_review?.version||0);}};
 $('review-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!selected||!health||!dirty)return;
  const changes=[...$('segments').querySelectorAll('textarea')].filter((input,i)=>input.value!==selected.segments[i].text).map(input=>({segment_id:input.dataset.segmentId,text:input.value}));

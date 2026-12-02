@@ -8,7 +8,7 @@ const errors=[],external=[];
 context.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
 await context.route('**/*',route=>{if(new URL(route.request().url()).origin!==base){external.push(route.request().url());return route.abort();}return route.continue();});
 try{
- const page=await context.newPage();page.on('dialog',d=>d.accept());
+ const page=await context.newPage();let acceptDialogs=true;page.on('dialog',d=>acceptDialogs?d.accept():d.dismiss());
  await page.goto(base);await page.locator('#access-code').fill(process.env.SSA_ACCESS_CODE);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await page.locator('#submit-job:enabled').waitFor();
  await page.locator('#media').setInputFiles(process.env.SSA_FIXTURE);
@@ -33,6 +33,13 @@ try{
  assert.equal(await page.locator('#full-text').textContent(),original);
  const after=await page.evaluate(async id=>(await fetch('/api/v1/transcripts/'+id+'?version=0')).json(),tid);
  assert.deepEqual(after,immutable);
+ const savedText=await page.locator('#segments textarea').first().inputValue();
+ await page.locator('#segments textarea').first().fill(savedText+' Rascunho para testar descarte.');
+ acceptDialogs=false;await page.locator('#version').selectOption('0');
+ await page.waitForFunction(()=>document.getElementById('version').value==='1');
+ assert.equal(await page.locator('#segments textarea').first().inputValue(),savedText+' Rascunho para testar descarte.');
+ acceptDialogs=true;await page.locator('#version').selectOption('0');await page.locator('#version-label').filter({hasText:'v0'}).waitFor();
+ await page.locator('#version').selectOption('1');await page.locator('#version-label').filter({hasText:'v1'}).waitFor();
  const exports=[];
  for(const format of ['txt','json','srt','vtt','handoff']){
   await page.locator('#format').selectOption(format);const downloadPromise=page.waitForEvent('download');await page.locator('#export').click();const download=await downloadPromise;

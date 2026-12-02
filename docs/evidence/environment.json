@@ -7,6 +7,6 @@
   "python": "3.14.10",
   "model_bin_sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
   "native_binary_bytes": 845112,
-  "web_bundle_sha256": "01db9195baa25a032bc8b630cca04357d8588f03e7a5c70f10d53a33cf875518",
+  "web_bundle_sha256": "8b2b14396448566bbf18468847fe2d82f4c7e6694018547cad27de3cc6443c22",
   "offline_runtime": "unshare --user --map-root-user --net, loopback up, no external interfaces or routes"
 }
