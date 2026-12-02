@@ -98,3 +98,17 @@ nenhuma migração de domínio ocorre no SSA. Para desinstalar, encerre o proces
 e remova somente os caminhos listados em build/release/install_manifest.txt,
 ou o prefixo isolado dedicado. Não remova o acervo/configuração do SSA-K.
 Código de acesso e configuração privada SSA são remoção explícita do operador.
+
+## Demonstração persistente isolada
+
+Depois do build, o comando abaixo instala ambos os produtos sob local/demo,
+cria credencial de proprietário comum e inicia apenas seus próprios processos.
+Não ativa units, não acessa acervo existente e não faz downloads. Diretório
+local/demo deve permanecer privado e fora do Git. Ctrl+C encerra a demonstração;
+rodar o mesmo comando novamente preserva seu acervo e configuração.
+
+```bash
+python3 scripts/demo.py --kernel-root ../SSA-K \
+  --model ../SSA-K/local/cpu-model --python ../SSA-K/.venv/bin/python
+# Abra http://127.0.0.1:8790 e use o código de local/demo/access-code.
+```

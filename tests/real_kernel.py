@@ -20,6 +20,9 @@ def call(base,path,method='GET',data=None,headers=None,expect=200):
  except urllib.error.HTTPError as e:status,body,h=e.code,e.read(),e.headers
  assert status==expect,(path,status,body[:200])
  return json.loads(body),h
+expected_fixtures={'pt-0.wav':'c76df150e5e3477b612b8ecd6a70a1344cbfbc8e447c22d0438348996dd6222b','pt-1.wav':'260b0bdeb9b86e237c4680cb5e03f8a861d7095426c5ada5adc215505d84a29b'}
+for name,digest in expected_fixtures.items():
+ assert hashlib.sha256((fixtures/name).read_bytes()).hexdigest()==digest, 'Public fixture changed: '+name
 report={'kernel_sha':subprocess.check_output(['git','-C',str(kernel),'rev-parse','HEAD'],text=True).strip(),'offline_environment':True,'checks':{}}
 assert report['kernel_sha']=='c3ee6056743abe0a480c94e5cea6b8781c1e75b6'
 with tempfile.TemporaryDirectory(prefix='ssa-real-') as tmp:

@@ -21,6 +21,7 @@ try{
  await page.locator('#segments textarea').first().waitFor();
  const source=await page.locator('#source').textContent();const tid=source.match(/[0-9a-f]{32}/)[0];
  assert.match(source,/pt-1\.wav/);
+ const immutable=await page.evaluate(async id=>(await fetch('/api/v1/transcripts/'+id+'?version=0')).json(),tid);
  const original=await page.locator('#full-text').textContent();assert.ok(original.length>5);
  const tab=await context.newPage();await tab.goto(base);await tab.locator('#library button').filter({hasText:tid.slice(0,12)}).click();
  await tab.locator('#segments textarea').first().waitFor();
@@ -30,11 +31,15 @@ try{
  assert.equal(await tab.locator('#segments textarea').first().inputValue(),'Rascunho concorrente preservado.');
  await tab.locator('#compare').click();await tab.locator('#remote-text').filter({hasText:'Versão atual: 1'}).waitFor();
  assert.equal(await page.locator('#full-text').textContent(),original);
+ const after=await page.evaluate(async id=>(await fetch('/api/v1/transcripts/'+id+'?version=0')).json(),tid);
+ assert.deepEqual(after,immutable);
  const exports=[];
  for(const format of ['txt','json','srt','vtt','handoff']){
   await page.locator('#format').selectOption(format);const downloadPromise=page.waitForEvent('download');await page.locator('#export').click();const download=await downloadPromise;
   assert.equal(await download.failure(),null);assert.match(await page.locator('#export-info').textContent(),/v1 · SHA-256 [a-f0-9]{64}/);exports.push(format);
  }
+ await page.locator('#version').selectOption('0');await page.locator('#version-label').filter({hasText:'v0'}).waitFor();
+ await page.locator('#version').selectOption('1');await page.locator('#version-label').filter({hasText:'v1'}).waitFor();
  await page.locator('#verify').click();await page.locator('#notice').filter({hasText:'intact'}).waitFor();
  // Keyboard focus and responsive layout on real populated UI.
  await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.activeElement!==document.body));

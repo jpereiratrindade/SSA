@@ -22,5 +22,5 @@ branch independente, contrato, testes ACL/Range/seek e compatibilidade CLI/MCP a
 de pin novo; não há alteração antecipada no kernel.
 
 Lacuna de mídia registrada em [SSA-K #1](https://github.com/jpereiratrindade/SSA-K/issues/1).
-Proposta de SHA/build em capabilities ficará junto da evolução de compatibilidade;
+SHA/build em capabilities registrado em [SSA-K #2](https://github.com/jpereiratrindade/SSA-K/issues/2);
 nenhuma mudança de domínio foi necessária neste marco.
