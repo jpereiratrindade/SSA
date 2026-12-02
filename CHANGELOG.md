@@ -15,3 +15,11 @@ controles criados somente sob demanda. Versão revisada integral apresentada
 quando projetada pelo kernel. Identidade visual com navegação marinho, superfícies
 claras e acentos azul/petróleo, seguindo a linguagem Morfo/Métis. Acervo e jobs
 com nome, duração, data e estados em português; códigos/digests em detalhes.
+
+### Seções independentes
+
+Transcrição, Nova transcrição, Acervo e Processamento passam a ter rotas próprias
+na interface, uma seção visível por vez, navegação ativa e suporte a links diretos
+e histórico do navegador. Acervo e processamento usam a área principal completa.
+Rascunhos permanecem em memória ao alternar seções. Envio abre Processamento;
+leitura de um resultado abre Transcrição. Links antigos continuam reconhecidos.

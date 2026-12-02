@@ -1,0 +1,97 @@
+{
+  "kernel_sha": "c3ee6056743abe0a480c94e5cea6b8781c1e75b6",
+  "offline_environment": true,
+  "checks": {
+    "owner_and_session_isolation": "pass",
+    "idempotency_cancel_retry": "pass",
+    "video_offset_no_audio": {
+      "status": "pass",
+      "offset_ms": 1936,
+      "fixture": "delayed.mp4 (derived video, real JFK audio)"
+    },
+    "host_restart_job_recovery": "pass",
+    "missing_model_failure": {
+      "status": "pass",
+      "code": "MODEL_UNAVAILABLE",
+      "http_status": 503
+    },
+    "cli_rest_compatibility": "pass"
+  },
+  "capabilities": {
+    "asr": {
+      "device": "cpu",
+      "download_on_inference": false,
+      "lazy": true,
+      "model_available": true,
+      "model_residency": false,
+      "precision": "int8",
+      "threads": 2,
+      "worker_available": true
+    },
+    "database": "3.51.2",
+    "diarization_available": false,
+    "ffmpeg": true,
+    "free_bytes": 33146871808,
+    "interfaces": [
+      "CLI",
+      "REST",
+      "MCP via official SDK bridge"
+    ],
+    "kernel_version": "0.1.0-dev",
+    "liveness": true,
+    "max_duration_ms": 3600000,
+    "max_jobs_hour": 240,
+    "max_media_bytes": 52428800,
+    "max_owner_bytes": 1073741824,
+    "readiness": true,
+    "single_writer": true
+  },
+  "f0": {
+    "transcript_id": "ad3768d6913b1c9071fe7c77d5e3b134",
+    "source_sha256": "c76df150e5e3477b612b8ecd6a70a1344cbfbc8e447c22d0438348996dd6222b",
+    "digest": "40675461a9768daceb72911305cdc48c1cbc0c414726dd839b601bc4c86e5441",
+    "segments": 28,
+    "exports": [
+      "txt",
+      "json",
+      "srt",
+      "vtt",
+      "handoff"
+    ],
+    "verify": "intact"
+  },
+  "browser": {
+    "status": "pass",
+    "browser": "153.0.8010.12",
+    "transcript_id": "4ab88bf123b317984d09e233844fc37e",
+    "job_id": "7ae94c254da9b7c9df4cd137b65da512",
+    "fixture": "pt-1.wav",
+    "revision": 1,
+    "exports": [
+      "txt",
+      "json",
+      "srt",
+      "vtt",
+      "handoff"
+    ],
+    "checks": [
+      "independent full-width sections / active navigation / direct links / history / draft preserved between sections",
+      "real browser upload / CPU job / named library and jobs / full ASR text first / collapsed inspection",
+      "review / preserved original / two-tab 409 / draft and remote comparison",
+      "kernel export digests / integrity",
+      "keyboard focus / labels / mobile overflow",
+      "no external browser requests"
+    ],
+    "page_errors": [],
+    "external_requests": []
+  },
+  "fixture": {
+    "name": "CML-TTS Portuguese ground_truth pt-0/pt-1",
+    "license": "CC BY 4.0",
+    "purpose": "ASR only; no human voice identification",
+    "sha256": [
+      "c76df150e5e3477b612b8ecd6a70a1344cbfbc8e447c22d0438348996dd6222b",
+      "260b0bdeb9b86e237c4680cb5e03f8a861d7095426c5ada5adc215505d84a29b"
+    ]
+  }
+}

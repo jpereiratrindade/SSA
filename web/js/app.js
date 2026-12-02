@@ -16,6 +16,39 @@ function showLogin(){authenticated=false;clearTimeout(timer);$('workspace').hidd
 function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(text,fn){const b=element('button',text);b.type='button';b.addEventListener('click',()=>Promise.resolve().then(fn).catch(failure));return b;}
 function protectDraft(){return !dirty || confirm('Descartar o rascunho não salvo?');}
+const views={
+ 'transcription':{hash:'#/transcricao',title:'Transcrição',description:'Leia o texto completo e revise quando desejar.'},
+ 'new-transcription':{hash:'#/nova',title:'Nova transcrição',description:'Envie um áudio ou vídeo para transcrever localmente.'},
+ 'library-panel':{hash:'#/acervo',title:'Acervo',description:'Suas gravações e transcrições, com espaço para encontrar o que procura.'},
+ 'processing-panel':{hash:'#/processamento',title:'Processamento',description:'Acompanhe a fila e consulte o histórico das suas gravações.'}
+};
+function currentView(){return Object.keys(views).find(id=>views[id].hash===location.hash||'#'+id===location.hash)||'transcription';}
+function renderView(focus=false){
+ const id=currentView(),view=views[id];
+ for(const key of Object.keys(views))$(key).hidden=key!==id;
+ for(const link of document.querySelectorAll('.sidebar nav a')){
+  const active=link.hash===view.hash;link.classList.toggle('active',active);
+  if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
+ }
+ $('page-title').textContent=view.title;$('page-description').textContent=view.description;$('section-crumb').textContent=view.title;
+ document.title=view.title+' · SSA';
+ if(location.hash!==view.hash)history.replaceState(null,'',view.hash);
+ if(focus&&authenticated){$('page-title').focus({preventScroll:true});window.scrollTo(0,0);}
+}
+function navigate(id){
+ const hash=views[id].hash;
+ if(location.hash!==hash){history.pushState(null,'',hash);renderView(true);}else renderView();
+}
+document.addEventListener('click',event=>{
+ const link=event.target.closest('a[href^="#/"]');
+ if(!link||event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const id=Object.keys(views).find(key=>views[key].hash===link.hash);
+ if(id){event.preventDefault();navigate(id);}
+});
+window.addEventListener('popstate',()=>renderView(true));
+window.addEventListener('hashchange',()=>renderView(true));
+renderView();
+
 async function connect(){
   try {
     health=await api.health();
@@ -28,7 +61,7 @@ async function connect(){
     say('Pronto. Escolha uma gravação ou abra uma transcrição do acervo.');
   }catch(e){health=undefined;$('submit-job').disabled=true;$('save').disabled=true;$('connection').textContent='Conexão indisponível ou incompatível';throw e;}
 }
-async function start(){await api.session();authenticated=true;$('login-panel').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;try{await connect();await refresh();}catch(e){failure(e);}schedule();}
+async function start(){await api.session();authenticated=true;$('login-panel').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;renderView();try{await connect();await refresh();}catch(e){failure(e);}schedule();}
 $('login').addEventListener('submit',async e=>{e.preventDefault();try{await api.login($('access-code').value);$('access-code').value='';await start();}catch(e){failure(e);}});
 $('logout').onclick=async()=>{if(!protectDraft())return;try{await api.json('/logout',{});location.reload();}catch(e){failure(e);}};
 $('reconnect').onclick=async()=>{try{await connect();await refresh();}catch(e){failure(e);}};
@@ -39,28 +72,31 @@ async function listing(kind){
   const ids=[...new Set(result.items.map(item=>item.transcript_id).filter(Boolean))];
   for(let start=0;start<ids.length;start+=3)await Promise.all(ids.slice(start,start+3).map(describe));
   for(const item of result.items){
-    const row=element('div');row.className='item';
+    const row=element('div');row.className='item';row.setAttribute('role','listitem');
+    const info=element('div');info.className='item-info';
+    const actions=element('div');actions.className='item-actions';
     const meta=item.transcript_id?metadata.get(item.transcript_id):undefined;
     if(kind==='transcripts'){
-      row.append(element('strong',meta?.filename||'Transcrição de '+dateTime(item.created_at)),element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}${dateTime(item.created_at)}`));
-      const openButton=button('Ler transcrição',()=>open(item.transcript_id));openButton.dataset.transcriptId=item.transcript_id;row.append(openButton);
+      info.append(element('strong',meta?.filename||'Transcrição de '+dateTime(item.created_at)),element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}${dateTime(item.created_at)}`));
+      const openButton=button('Ler transcrição',()=>open(item.transcript_id));openButton.dataset.transcriptId=item.transcript_id;actions.append(openButton);
       const details=element('details');details.append(element('summary','Identificação e integridade'),element('small',item.transcript_id),element('small',`SHA-256 ${item.integrity.content_sha256}`));row.append(details);
     }else{
       row.dataset.jobId=item.job_id;row.dataset.state=item.state;
       if(item.job_id===submittedJobId)$('upload-status').textContent=item.state==='completed'?'Transcrição concluída. Você já pode ler o resultado.':jobStatus(item)+'.';
       const status=element('span',jobStatus(item));status.className='job-state '+item.state;
-      row.append(status,element('strong',meta?.filename||jobNames.get(item.job_id)||'Gravação enviada em '+dateTime(item.created_at)));
-      row.append(element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}Enviado em ${dateTime(item.created_at)}`));
-      if(item.state==='completed')row.append(element('small','Transcrição disponível para leitura.'));
-      if(item.state==='queued')row.append(element('small','Aguardando o processamento local.'));
-      if(item.state==='cancelling')row.append(element('small','Aguarde a confirmação do cancelamento.'));
+      info.append(status,element('strong',meta?.filename||jobNames.get(item.job_id)||'Gravação enviada em '+dateTime(item.created_at)));
+      info.append(element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}Enviado em ${dateTime(item.created_at)}`));
+      if(item.state==='completed')info.append(element('small','Transcrição disponível para leitura.'));
+      if(item.state==='queued')info.append(element('small','Aguardando o processamento local.'));
+      if(item.state==='cancelling')info.append(element('small','Aguarde a confirmação do cancelamento.'));
       const details=element('details');details.append(element('summary','Detalhes do processamento'),element('small',item.job_id),element('small',`Estado: ${item.state} · fase: ${item.progress?.phase||'não informada'}`));
-      if(item.error){row.append(element('p',jobError(item.error)));details.append(element('small',JSON.stringify(item.error)));}row.append(details);
-      if(['queued','running'].includes(item.state))row.append(button('Cancelar',async()=>{await api.action(item.job_id,'cancel');await refresh();}));
-      if(['failed','cancelled'].includes(item.state))row.append(button('Tentar novamente',async()=>{const retry=await api.action(item.job_id,'retry');if(jobNames.has(item.job_id))jobNames.set(retry.job_id,jobNames.get(item.job_id));await refresh();}));
-      if(item.transcript_id)row.append(button('Ler transcrição',()=>open(item.transcript_id)));
+      if(item.error){info.append(element('p',jobError(item.error)));details.append(element('small',JSON.stringify(item.error)));}row.append(details);
+      if(['queued','running'].includes(item.state))actions.append(button('Cancelar',async()=>{await api.action(item.job_id,'cancel');await refresh();}));
+      if(['failed','cancelled'].includes(item.state))actions.append(button('Tentar novamente',async()=>{const retry=await api.action(item.job_id,'retry');if(jobNames.has(item.job_id))jobNames.set(retry.job_id,jobNames.get(item.job_id));await refresh();}));
+      if(item.transcript_id)actions.append(button('Ler transcrição',()=>open(item.transcript_id)));
     }
-    if(meta?.error)row.append(element('small','Detalhes da gravação indisponíveis: '+meta.error));
+    if(meta?.error)info.append(element('small','Detalhes da gravação indisponíveis: '+meta.error));
+    row.prepend(info,actions);
     fragment.append(row);
   }
   if(!result.items.length)fragment.append(element('p','Nenhum item nesta página.'));
@@ -74,7 +110,7 @@ for(const [kind,prefix] of [['jobs','jobs'],['transcripts','library']]){
 }
 async function refresh(){await Promise.all([listing('jobs'),listing('transcripts')]);}
 function schedule(){clearTimeout(timer);if(authenticated)timer=setTimeout(async()=>{try{await refresh();if(failures){await connect();say('Conexão recuperada; jobs recuperados do kernel.');}failures=0;}catch(e){failures++;failure(e);}schedule();},Math.min(3000*2**Math.min(failures,4),30000));}
-async function submitPending(){if(!pending)return;const j=await api.submit(pending.payload,pending.key);jobNames.set(j.job_id,pending.filename);submittedJobId=j.job_id;pending=undefined;$('resume-submit').hidden=true;say(`Gravação recebida. ${jobStatus(j)}.`);await refresh();}
+async function submitPending(){if(!pending)return;const j=await api.submit(pending.payload,pending.key);jobNames.set(j.job_id,pending.filename);submittedJobId=j.job_id;pending=undefined;navigate('processing-panel');$('resume-submit').hidden=true;say(`Gravação recebida. ${jobStatus(j)}.`);await refresh();}
 $('resume-submit').onclick=()=>submitPending().catch(failure);
 $('ingest').addEventListener('submit',async e=>{
  e.preventDefault();if(!health?.readiness||busy)return;
@@ -112,7 +148,7 @@ async function open(id,version=-1,force=false){
  $('reading-warning').hidden=!(t.warnings?.length || (current&&!projected));
  $('reading-warning').textContent=current&&!projected?'O texto integral desta revisão não está disponível. A leitura mostra o original; as correções podem ser consultadas na inspeção.':t.warnings?.length?'O reconhecimento sinalizou trechos para conferência. Consulte os detalhes se desejar revisar.':'';
  $('warnings').textContent=(t.warnings||[]).join('\n')+(current&&!t.selected_review?.text_utf8?'\nProjeção integral da revisão indisponível; texto ASR original preservado acima.':'');
- $('segments').replaceChildren();$('save').disabled=true;$('export-info').textContent='';$('verification-info').textContent='';
+ $('segments').replaceChildren();$('save').disabled=true;$('export-info').textContent='';$('verification-info').textContent='';navigate('transcription');
 }
 function renderSegments(t){
  const fragment=document.createDocumentFragment();

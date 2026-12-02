@@ -9,8 +9,11 @@ context.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
 await context.route('**/*',route=>{if(new URL(route.request().url()).origin!==base){external.push(route.request().url());return route.abort();}return route.continue();});
 try{
  const page=await context.newPage();let acceptDialogs=true;page.on('dialog',d=>acceptDialogs?d.accept():d.dismiss());
- await page.goto(base);await page.locator('#access-code').fill(process.env.SSA_ACCESS_CODE);await page.getByRole('button',{name:'Entrar',exact:true}).click();
+ await page.goto(base+'#/nova');await page.locator('#access-code').fill(process.env.SSA_ACCESS_CODE);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await page.locator('#submit-job:enabled').waitFor();
+ assert.equal(await page.locator('[data-view]:visible').count(),1);
+ assert.equal(await page.locator('.sidebar nav a[aria-current=page]').getAttribute('href'),'#/nova');
+ assert.equal(await page.locator('#library-panel').isVisible(),false);
  await page.locator('#media').setInputFiles(process.env.SSA_FIXTURE);
  const submitted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/v1/jobs'&&r.request().method()==='POST');
  await page.locator('#submit-job').click();
@@ -18,7 +21,7 @@ try{
  const submission=await submitted;const jobId=(await submission.json()).job_id;
  const ownJob=page.locator(`[data-job-id="${jobId}"]`);
  await page.locator(`[data-job-id="${jobId}"][data-state=completed]`).waitFor({timeout:180000});
- assert.match(await ownJob.locator(':scope > strong').textContent(),/pt-1\.wav/);
+ assert.match(await ownJob.locator('.item-info > strong').textContent(),/pt-1\.wav/);
  await ownJob.getByRole('button',{name:'Ler transcrição'}).click();
  await page.locator('#reading-text').waitFor();
  assert.equal(await page.locator('#inspection').getAttribute('open'),null);
@@ -29,8 +32,13 @@ try{
  assert.match(source,/pt-1\.wav/);
  const immutable=await page.evaluate(async id=>(await fetch('/api/v1/transcripts/'+id+'?version=0')).json(),tid);
  const original=await page.locator('#full-text').textContent();assert.ok(original.length>5);
- const tab=await context.newPage();await tab.goto(base);await tab.locator(`[data-transcript-id="${tid}"]`).click();
- assert.match(await tab.locator('#library .item').filter({has:tab.locator(`[data-transcript-id="${tid}"]`)}).locator(':scope > strong').textContent(),/pt-1\.wav/);
+ const tab=await context.newPage();await tab.goto(base+'#/acervo');
+ await tab.locator(`[data-transcript-id="${tid}"]`).waitFor();
+ assert.equal(await tab.locator('.sidebar nav a[aria-current=page]').getAttribute('href'),'#/acervo');
+ assert.equal(await tab.locator('[data-view]:visible').count(),1);
+ assert.ok(await tab.locator('#library-panel').evaluate(e=>e.clientWidth>document.getElementById('workspace').clientWidth*.8));
+ await tab.screenshot({path:evidence+'/library-desktop.png',fullPage:true});await tab.locator(`[data-transcript-id="${tid}"]`).click();
+ assert.match(await tab.locator('#library .item').filter({has:tab.locator(`[data-transcript-id="${tid}"]`)}).locator('.item-info > strong').textContent(),/pt-1\.wav/);
  await tab.locator('#inspection > summary').click();
  await tab.locator('#segments textarea').first().waitFor();
  const first=page.locator('#segments textarea').first();await first.fill((await first.inputValue())+' Revisão de teste SSA.');await page.locator('#save').click();
@@ -46,6 +54,10 @@ try{
  assert.deepEqual(after,immutable);
  const savedText=await page.locator('#segments textarea').first().inputValue();
  await page.locator('#segments textarea').first().fill(savedText+' Rascunho para testar descarte.');
+ await page.locator('.sidebar nav a[href="#/acervo"]').click();
+ assert.equal(await page.locator('#transcription').isVisible(),false);
+ await page.goBack();await page.locator('#transcription').waitFor();
+ assert.equal(await page.locator('#segments textarea').first().inputValue(),savedText+' Rascunho para testar descarte.');
  acceptDialogs=false;await page.locator('#version').selectOption('0');
  await page.waitForFunction(()=>document.getElementById('version').value==='1');
  assert.equal(await page.locator('#segments textarea').first().inputValue(),savedText+' Rascunho para testar descarte.');
@@ -62,15 +74,31 @@ try{
  await page.locator('#verify').click();await page.locator('#notice').filter({hasText:'Integridade conferida'}).waitFor();
  await page.locator('#source-details > summary').click();
  // Keyboard focus and responsive layout on real populated UI.
- await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.activeElement!==document.body));
+ await page.locator('.sidebar nav a[href="#/transcricao"]').focus();await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(()=>document.activeElement.hash),'#/nova');
+ await page.keyboard.press('Enter');await page.locator('#new-transcription').waitFor();
+ await page.goBack();await page.locator('#transcription').waitFor();
  await page.evaluate(()=>{document.activeElement.blur();window.scrollTo(0,0);});
  await page.screenshot({path:evidence+'/standalone-desktop.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.screenshot({path:evidence+'/standalone-mobile.png',fullPage:true});
+ await page.locator('.sidebar nav a[href="#/processamento"]').click();
+ assert.equal(await page.locator('[data-view]:visible').count(),1);
+ assert.equal(await page.locator('.sidebar nav a[aria-current=page]').getAttribute('href'),'#/processamento');
+ assert.equal(await page.locator('#transcription').isVisible(),false);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.setViewportSize({width:1280,height:800});
+ assert.ok(await page.locator('#processing-panel').evaluate(e=>e.clientWidth>document.getElementById('workspace').clientWidth*.8));
+ await page.screenshot({path:evidence+'/processing-desktop.png',fullPage:true});
+ const direct=await context.newPage();await direct.goto(base+'#processing-panel');
+ await direct.locator('#processing-panel').waitFor();
+ assert.equal(new URL(direct.url()).hash,'#/processamento');
+ assert.equal(await direct.locator('[data-view]:visible').count(),1);
+ await direct.close();
  // No accessible controls without labels; browser semantics, no external assets.
  assert.equal(await page.locator('input:not([type=hidden]),select,textarea').evaluateAll(nodes=>nodes.filter(n=>!n.labels?.length&&!n.getAttribute('aria-label')).length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- await fs.writeFile(evidence+'/browser.json',JSON.stringify({status:'pass',browser:browser.version(),transcript_id:tid,job_id:jobId,fixture:'pt-1.wav',revision:1,exports,checks:['real browser upload / CPU job / named library and jobs / full ASR text first / collapsed inspection','review / preserved original / two-tab 409 / draft and remote comparison','kernel export digests / integrity','keyboard focus / labels / mobile overflow','no external browser requests'],page_errors:errors,external_requests:external},null,2)+'\n');
+ await fs.writeFile(evidence+'/browser.json',JSON.stringify({status:'pass',browser:browser.version(),transcript_id:tid,job_id:jobId,fixture:'pt-1.wav',revision:1,exports,checks:['independent full-width sections / active navigation / direct links / history / draft preserved between sections', 'real browser upload / CPU job / named library and jobs / full ASR text first / collapsed inspection','review / preserved original / two-tab 409 / draft and remote comparison','kernel export digests / integrity','keyboard focus / labels / mobile overflow','no external browser requests'],page_errors:errors,external_requests:external},null,2)+'\n');
  // Dismiss dirty tab's beforeunload only when closing the test.
  tab.on('dialog',d=>d.accept());
 }finally{await browser.close();}
