@@ -1,31 +1,44 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SSA · Sister-Studio Audio</title><link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071e38"><title>SSA · Sister-Studio Audio</title><link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script></head>
 <body>
-<header><div><span class="eyebrow">SISTER-STUDIO AUDIO · 0.1.0-dev</span><h1>SSA <span>Bancada de transcrição</span></h1></div><button id="logout" hidden>Sair</button></header>
+<a class="skip" href="#transcription">Ir para a transcrição</a>
+<div class="shell">
+<aside class="sidebar" aria-label="Navegação principal">
+<a class="brand" href="#transcription" aria-label="SSA — Sister-Studio Audio"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 17v6m6-13v20m6-25v30m6-21v12m6-17v22m6-14v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span><small>SISTER-STUDIO</small><strong>SSA</strong></span></a>
+<p class="sidebar-subtitle">Áudio, texto e escuta.</p>
+<nav><a class="active" href="#transcription"><span aria-hidden="true">≡</span> Transcrição</a><a href="#new-transcription"><span aria-hidden="true">＋</span> Nova transcrição</a><a href="#library-panel"><span aria-hidden="true">▤</span> Acervo</a><a href="#processing-panel"><span aria-hidden="true">◷</span> Processamento</a></nav>
+<div class="sidebar-bottom"><p>Simples, leve.<br>Sempre pronto.<br>Sempre incompleto!</p><small>SISTER-STUDIO AUDIO · 0.1.0-dev</small></div>
+</aside>
+<div class="content">
+<header class="topbar"><div><span class="crumb-root">SSA</span><span class="crumb-slash">/</span><strong>Transcrições</strong></div><span class="local-pill">Operação local</span><button id="logout" class="quiet" hidden>Sair</button></header>
 <p id="notice" role="status" aria-live="polite">Conectando à sessão local…</p>
-<section id="login-panel" hidden><h2>Acesso local</h2><p>Instalação mono-operador. Use o código do arquivo privado configurado no host SSA.</p><form id="login"><label>Código de acesso<input id="access-code" type="password" required autocomplete="current-password"></label><button>Entrar</button></form></section>
+<section id="login-panel" hidden><span class="eyebrow">SEU ESPAÇO DE TRABALHO</span><h1>Acesso local</h1><p>Use o código do arquivo privado configurado no SSA.</p><form id="login"><label>Código de acesso<input id="access-code" type="password" required autocomplete="current-password"></label><button>Entrar</button></form></section>
 <main id="workspace" hidden>
-<section class="connection"><div><span class="eyebrow">INSTÂNCIA DO KERNEL</span><p id="connection">Verificando compatibilidade…</p></div><button id="reconnect">Reconectar / atualizar</button><details><summary>Diagnóstico e limites efetivos</summary><pre id="diagnostics"></pre></details></section>
+<div class="pageintro"><div><span class="eyebrow">SISTER-STUDIO AUDIO</span><h1>Da gravação à leitura.</h1><p>Transcreva, leia e revise seus conteúdos em um só lugar.</p></div><details class="connection"><summary id="connection">Verificando conexão…</summary><button id="reconnect" class="quiet">Reconectar / atualizar</button><h2>Diagnóstico e limites</h2><pre id="diagnostics"></pre></details></div>
 <div class="columns">
-<aside>
-<section><h2>Nova transcrição</h2><p>Áudio ou vídeo · processamento local pelo SSA-K</p><form id="ingest">
+<section id="transcription" class="review"><div class="section-heading"><div><span class="eyebrow">BANCADA DE LEITURA</span><h2 id="document-title">Sua transcrição</h2></div><span id="version-label" class="version-pill">Nenhum item aberto</span></div>
+<p id="empty" class="empty">Escolha uma transcrição do acervo ou envie uma gravação para começar.</p>
+<div id="editor" hidden>
+<div class="toolbar"><label>Versão<select id="version"></select></label><span id="document-summary"></span></div>
+<p id="reading-warning" class="warning" hidden></p>
+<article class="reading" aria-label="Transcrição completa"><h3 id="reading-label">Transcrição completa</h3><pre id="reading-text" class="transcript"></pre></article>
+<div class="export-toolbar"><label>Formato de exportação<select id="format"><option>txt</option><option>json</option><option>srt</option><option>vtt</option><option>handoff</option></select></label><button id="export">Exportar transcrição</button></div><pre id="export-info"></pre>
+<details id="inspection" class="disclosure"><summary>Inspecionar e revisar segmentos</summary><p>Confira tempos, vozes e texto de cada segmento. Palavras sem tempo associado permanecem no texto integral. As alterações são salvas em uma nova versão.</p>
+<form id="review-form"><div id="segments"></div><label>Motivo da revisão<input id="reason" maxlength="500" value="Revisão pelo SSA"></label><button id="save" disabled>Salvar nova versão</button></form>
+<div id="conflict" hidden class="warning"><p>Outra sessão salvou uma versão. Seu rascunho foi preservado.</p><button id="compare">Consultar versão atual para comparação</button><pre id="remote-text" class="transcript"></pre><button id="discard">Descartar rascunho e abrir versão atual</button></div>
+</details>
+<details id="source-details" class="disclosure"><summary>Origem, texto original e detalhes técnicos</summary><p id="source"></p><h3>Texto ASR original · imutável</h3><pre id="full-text" class="transcript"></pre><p id="warnings" class="warning"></p><button id="verify" class="quiet">Verificar integridade</button><pre id="verification-info"></pre></details>
+</div>
+</section>
+<aside class="utilities" aria-label="Arquivos e processamento">
+<section id="new-transcription"><span class="eyebrow">COMEÇAR</span><h2>Nova transcrição</h2><p>Selecione um áudio ou vídeo.</p><form id="ingest">
 <label>Arquivo<input id="media" type="file" accept="audio/*,video/*,.mkv,.mov,.avi" required></label>
 <label>Idioma<select id="language"><option value="pt">Português</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></label>
-<label>Índice da faixa de áudio<input id="track" type="number" value="0" min="0" max="99" required></label>
-<label class="check"><input id="diarization" type="checkbox" disabled> Agrupar vozes anônimas</label>
-<p id="limits"></p><button id="submit-job" disabled>Enviar e transcrever</button></form>
-<button id="resume-submit" hidden>Consultar / repetir submissão pendente</button><p id="upload-status" role="status"></p>
-</section>
-<section><h2>Acervo</h2><p>Transcrições da instância e proprietário configurados.</p><div id="library"></div><nav aria-label="Páginas do acervo"><button id="library-prev">Anterior</button><button id="library-next">Próxima</button></nav></section>
-</aside>
-<section class="review"><div class="section-heading"><h2>Revisão</h2><span id="version-label">Nenhum item aberto</span></div><p id="empty">Envie uma mídia ou abra uma transcrição do acervo.</p>
-<div id="editor" hidden><p id="source"></p><div class="toolbar"><label>Versão<select id="version"></select></label><button id="verify">Verificar integridade</button></div><p id="warnings" class="warning"></p><details open><summary>Texto ASR integral · original imutável</summary><pre id="full-text" class="transcript"></pre></details><details id="review-full" hidden><summary>Texto integral da revisão projetado pelo kernel</summary><pre id="review-text" class="transcript"></pre></details>
-<p>Edite os segmentos abaixo. Palavras sem âncora permanecem no texto integral. Reprodução audiovisual será habilitada após contrato de mídia no SSA-K (F2).</p><form id="review-form"><div id="segments"></div><label>Motivo da revisão<input id="reason" maxlength="500" value="Revisão pelo SSA"></label><button id="save" disabled>Salvar nova versão</button></form>
-<div id="conflict" hidden class="warning"><p>Conflito 409: outra sessão salvou uma versão. Seu rascunho foi preservado abaixo.</p><button id="compare">Consultar versão atual para comparação</button><pre id="remote-text" class="transcript"></pre><button id="discard">Descartar rascunho e abrir versão atual</button></div>
-<div class="toolbar"><label>Formato<select id="format"><option>txt</option><option>json</option><option>srt</option><option>vtt</option><option>handoff</option></select></label><button id="export">Exportar versão selecionada</button></div><pre id="export-info"></pre></div>
-</section>
-<aside><section><h2>Processamento</h2><p>Estados e fases informados pelo kernel. Atualização a cada 3 s; reconexão com espera progressiva.</p><div id="jobs"></div><nav aria-label="Páginas de jobs"><button id="jobs-prev">Anterior</button><button id="jobs-next">Próxima</button></nav></section></aside>
-</div>
-</main><footer>Simples, leve. Sempre pronto. Sempre incompleto! <span>F1 · standalone · sem identificação humana habilitada</span></footer>
-</body></html>
+<details class="options"><summary>Opções de processamento</summary><label>Índice da faixa de áudio<input id="track" type="number" value="0" min="0" max="99" required></label><label class="check"><input id="diarization" type="checkbox" disabled> Agrupar vozes anônimas</label><p id="limits"></p></details>
+<button id="submit-job" disabled>Enviar e transcrever</button></form><button id="resume-submit" hidden>Retomar submissão pendente</button><p id="upload-status" role="status"></p></section>
+<section id="library-panel"><span class="eyebrow">SUAS GRAVAÇÕES</span><h2>Acervo</h2><div id="library"></div><nav class="pagination" aria-label="Páginas do acervo"><button id="library-prev" class="quiet">Anterior</button><button id="library-next" class="quiet">Próxima</button></nav></section>
+<section id="processing-panel"><h2>Processamento</h2><div id="jobs"></div><nav class="pagination" aria-label="Páginas de jobs"><button id="jobs-prev" class="quiet">Anterior</button><button id="jobs-next" class="quiet">Próxima</button></nav></section>
+</aside></div></main>
+<footer><span>SSA · Sister-Studio Audio</span><span>Processamento local · versão de desenvolvimento</span></footer>
+</div></div></body></html>

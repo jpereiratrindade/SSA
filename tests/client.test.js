@@ -10,3 +10,11 @@ test('same submission intent keeps caller idempotency key',async()=>{
  const keys=[];globalThis.fetch=async(_url,init)=>{keys.push(init.headers['Idempotency-Key']);return {ok:true,json:async()=>({job_id:'test'})};};
  const c=new Client();await c.submit({media_id:'a'},'intent');await c.submit({media_id:'a'},'intent');assert.deepEqual(keys,['intent','intent']);
 });
+
+import {duration,jobStatus,dateTime} from '../web/js/presentation.js';
+test('human labels preserve actual job phases and unknown values',()=>{
+ assert.equal(duration(267200),'4 min 27 s');assert.equal(duration(900),'1 s');assert.equal(duration(null),'Duração não informada');
+ assert.equal(jobStatus({state:'running',progress:{phase:'transcribing'}}),'Transcrevendo');
+ assert.equal(jobStatus({state:'completed'}),'Concluído');assert.equal(jobStatus({state:'future'}),'Estado não reconhecido');
+ assert.equal(dateTime('invalid'),'Data não informada');
+});

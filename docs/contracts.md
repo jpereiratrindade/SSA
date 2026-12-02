@@ -24,3 +24,9 @@ de pin novo; não há alteração antecipada no kernel.
 Lacuna de mídia registrada em [SSA-K #1](https://github.com/jpereiratrindade/SSA-K/issues/1).
 SHA/build em capabilities registrado em [SSA-K #2](https://github.com/jpereiratrindade/SSA-K/issues/2);
 nenhuma mudança de domínio foi necessária neste marco.
+
+Acervo e jobs com nome/duração: [SSA-K #3](https://github.com/jpereiratrindade/SSA-K/issues/3).
+O contrato atual lista IDs/data/digest; o SSA consulta transcritos pela REST para
+obter metadados humanos, com deduplicação e cache de até 100 resumos em memória.
+Jobs pendentes sem nome conhecido nesta sessão mostram a data de envio; o kernel
+precisa expor resumos de mídia para recuperar seus nomes antes da conclusão.

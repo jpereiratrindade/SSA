@@ -1,7 +1,15 @@
 import {Client} from './api/client.js';
+import {duration,dateTime,jobStatus,jobError} from './presentation.js';
 const api=new Client(), $=id=>document.getElementById(id);
-let health, selected, dirty=false, latest=0, pending, timer, failures=0, authenticated=false, busy=false;
+let health, selected, dirty=false, latest=0, pending, timer, failures=0, authenticated=false, busy=false, submittedJobId;
 const offsets={transcripts:0,jobs:0},next={};
+const metadata=new Map(),metadataPending=new Map(),jobNames=new Map();
+function remember(t){const m={filename:t.source.filename,duration_ms:t.source.duration_ms};metadata.delete(t.transcript_id);metadata.set(t.transcript_id,m);if(metadata.size>100)metadata.delete(metadata.keys().next().value);return m;}
+async function describe(id){
+ if(metadata.has(id)){const value=metadata.get(id);if(!value.retryAt||value.retryAt>Date.now())return value;metadata.delete(id);}
+ if(!metadataPending.has(id))metadataPending.set(id,api.get(id,0).then(remember).catch(e=>{const value={error:e.message,retryAt:Date.now()+30000};metadata.set(id,value);if(metadata.size>100)metadata.delete(metadata.keys().next().value);return value;}).finally(()=>metadataPending.delete(id)));
+ return metadataPending.get(id);
+}
 const say=text=>$('notice').textContent=text;
 function failure(e){say(`${e.code||'ERRO'}: ${e.message}${e.requestId?' · pedido '+e.requestId:''}`);if(e.status===401) showLogin();}
 function showLogin(){authenticated=false;clearTimeout(timer);$('workspace').hidden=true;$('logout').hidden=true;$('login-panel').hidden=false;}
@@ -11,13 +19,13 @@ function protectDraft(){return !dirty || confirm('Descartar o rascunho não salv
 async function connect(){
   try {
     health=await api.health();
-    $('connection').textContent=`SSA-K ${health.kernel_version} · ${health.readiness?'pronto':'modelo/worker indisponível'} · ${health.asr.device} / ${health.asr.precision} / ${health.asr.threads} threads`;
+    $('connection').textContent=health.readiness?'Conectado · processamento local':'Processamento indisponível · ver diagnóstico';
     $('diagnostics').textContent=JSON.stringify(await api.request('/api/v1/doctor'),null,2);
     $('limits').textContent=`Limites: ${Math.floor(health.max_media_bytes/1048576)} MiB · ${health.max_duration_ms/60000} min. Perfil global, somente leitura.`;
     $('diarization').disabled=!health.diarization_available;
     if(!health.diarization_available) $('diarization').checked=false;
     $('submit-job').disabled=!health.readiness||busy;
-    say('Conectado. Conteúdo e processamento permanecem na instância local do SSA-K.');
+    say('Pronto. Escolha uma gravação ou abra uma transcrição do acervo.');
   }catch(e){health=undefined;$('submit-job').disabled=true;$('save').disabled=true;$('connection').textContent='Conexão indisponível ou incompatível';throw e;}
 }
 async function start(){await api.session();authenticated=true;$('login-panel').hidden=true;$('workspace').hidden=false;$('logout').hidden=false;try{await connect();await refresh();}catch(e){failure(e);}schedule();}
@@ -27,17 +35,32 @@ $('reconnect').onclick=async()=>{try{await connect();await refresh();}catch(e){f
 async function listing(kind){
   const result=await api.list(kind,offsets[kind]);next[kind]=result.next_offset;
   const container=$(kind==='jobs'?'jobs':'library'),fragment=document.createDocumentFragment();
+  // Only public transcript reads; three lookups at a time, deduplicated across lists.
+  const ids=[...new Set(result.items.map(item=>item.transcript_id).filter(Boolean))];
+  for(let start=0;start<ids.length;start+=3)await Promise.all(ids.slice(start,start+3).map(describe));
   for(const item of result.items){
     const row=element('div');row.className='item';
+    const meta=item.transcript_id?metadata.get(item.transcript_id):undefined;
     if(kind==='transcripts'){
-      row.append(element('small',item.created_at),button(item.transcript_id.slice(0,12)+'…',()=>open(item.transcript_id)),element('small',`SHA-256 ${item.integrity.content_sha256}`));
+      row.append(element('strong',meta?.filename||'Transcrição de '+dateTime(item.created_at)),element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}${dateTime(item.created_at)}`));
+      const openButton=button('Ler transcrição',()=>open(item.transcript_id));openButton.dataset.transcriptId=item.transcript_id;row.append(openButton);
+      const details=element('details');details.append(element('summary','Identificação e integridade'),element('small',item.transcript_id),element('small',`SHA-256 ${item.integrity.content_sha256}`));row.append(details);
     }else{
-      row.append(element('strong',item.state),element('small',item.job_id),element('small',`Fase: ${item.progress?.phase||'não informada'}`));
-      if(item.error)row.append(element('small',JSON.stringify(item.error)));
+      row.dataset.jobId=item.job_id;row.dataset.state=item.state;
+      if(item.job_id===submittedJobId)$('upload-status').textContent=item.state==='completed'?'Transcrição concluída. Você já pode ler o resultado.':jobStatus(item)+'.';
+      const status=element('span',jobStatus(item));status.className='job-state '+item.state;
+      row.append(status,element('strong',meta?.filename||jobNames.get(item.job_id)||'Gravação enviada em '+dateTime(item.created_at)));
+      row.append(element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}Enviado em ${dateTime(item.created_at)}`));
+      if(item.state==='completed')row.append(element('small','Transcrição disponível para leitura.'));
+      if(item.state==='queued')row.append(element('small','Aguardando o processamento local.'));
+      if(item.state==='cancelling')row.append(element('small','Aguarde a confirmação do cancelamento.'));
+      const details=element('details');details.append(element('summary','Detalhes do processamento'),element('small',item.job_id),element('small',`Estado: ${item.state} · fase: ${item.progress?.phase||'não informada'}`));
+      if(item.error){row.append(element('p',jobError(item.error)));details.append(element('small',JSON.stringify(item.error)));}row.append(details);
       if(['queued','running'].includes(item.state))row.append(button('Cancelar',async()=>{await api.action(item.job_id,'cancel');await refresh();}));
-      if(['failed','cancelled'].includes(item.state))row.append(button('Repetir',async()=>{await api.action(item.job_id,'retry');await refresh();}));
-      if(item.transcript_id)row.append(button('Abrir transcrição',()=>open(item.transcript_id)));
+      if(['failed','cancelled'].includes(item.state))row.append(button('Tentar novamente',async()=>{const retry=await api.action(item.job_id,'retry');if(jobNames.has(item.job_id))jobNames.set(retry.job_id,jobNames.get(item.job_id));await refresh();}));
+      if(item.transcript_id)row.append(button('Ler transcrição',()=>open(item.transcript_id)));
     }
+    if(meta?.error)row.append(element('small','Detalhes da gravação indisponíveis: '+meta.error));
     fragment.append(row);
   }
   if(!result.items.length)fragment.append(element('p','Nenhum item nesta página.'));
@@ -51,7 +74,7 @@ for(const [kind,prefix] of [['jobs','jobs'],['transcripts','library']]){
 }
 async function refresh(){await Promise.all([listing('jobs'),listing('transcripts')]);}
 function schedule(){clearTimeout(timer);if(authenticated)timer=setTimeout(async()=>{try{await refresh();if(failures){await connect();say('Conexão recuperada; jobs recuperados do kernel.');}failures=0;}catch(e){failures++;failure(e);}schedule();},Math.min(3000*2**Math.min(failures,4),30000));}
-async function submitPending(){if(!pending)return;const j=await api.submit(pending.payload,pending.key);pending=undefined;$('resume-submit').hidden=true;say(`Job ${j.job_id}: ${j.state}`);await refresh();}
+async function submitPending(){if(!pending)return;const j=await api.submit(pending.payload,pending.key);jobNames.set(j.job_id,pending.filename);submittedJobId=j.job_id;pending=undefined;$('resume-submit').hidden=true;say(`Gravação recebida. ${jobStatus(j)}.`);await refresh();}
 $('resume-submit').onclick=()=>submitPending().catch(failure);
 $('ingest').addEventListener('submit',async e=>{
  e.preventDefault();if(!health?.readiness||busy)return;
@@ -63,25 +86,35 @@ $('ingest').addEventListener('submit',async e=>{
  try{
   $('upload-status').textContent='Enviando mídia…';
   const media=await api.upload(file);
-  pending={key:crypto.randomUUID(),payload:{media_id:media.media_id,language:$('language').value,audio_track:Number($('track').value),diarization:$('diarization').checked}};
-  $('resume-submit').hidden=false;$('upload-status').textContent=`Mídia registrada: ${media.media_id}. Submetendo job…`;
-  await submitPending();$('upload-status').textContent='Job registrado. Acompanhe o processamento.';
+  pending={filename:file.name,key:crypto.randomUUID(),payload:{media_id:media.media_id,language:$('language').value,audio_track:Number($('track').value),diarization:$('diarization').checked}};
+  $('resume-submit').hidden=false;$('upload-status').textContent='Gravação recebida. Iniciando transcrição…';
+  await submitPending();
  }catch(e){failure(e);$('upload-status').textContent=pending?'Submissão incerta. Consulte os jobs e retome com a mesma chave.':'Upload não confirmado. Consulte o kernel antes de reenviar.';}
  finally{busy=false;$('submit-job').disabled=!health?.readiness;}
 });
 async function open(id,version=-1,force=false){
  if(!force&&!protectDraft())return;
- const t=await api.get(id,version);
+ const t=await api.get(id,version);remember(t);
  if(version===-1||!selected||selected.transcript_id!==id)latest=t.selected_review?.version||0;
  selected=t;dirty=false;
  $('empty').hidden=true;$('editor').hidden=false;$('conflict').hidden=true;
+ $('inspection').open=false;$('source-details').open=false;
+ $('document-title').textContent=t.source.filename;
+ $('document-summary').textContent=`${duration(t.source.duration_ms)} · ${t.processing.language==='pt'?'Português':t.processing.language}`;
  const current=t.selected_review?.version||0;
  $('version-label').textContent=`v${current}${current===0?' · original imutável':''}`;
  $('version').replaceChildren(...Array.from({length:latest+1},(_,v)=>{const o=element('option',v===0?'v0 · original':`v${v}`);o.value=v;o.selected=v===current;return o;}));
  $('source').textContent=`${t.source.filename} · ${(t.source.duration_ms/1000).toFixed(1)} s · faixa ${t.source.audio_track} · offset ${t.source.audio_offset_ms} ms · ${t.processing.device} / ${t.processing.precision} · ${t.transcript_id} · SHA-256 ${t.source.sha256}`;
  $('full-text').textContent=t.asr.text||'Texto integral ausente no contrato recebido.';
- $('review-full').hidden=!t.selected_review?.text_utf8;$('review-text').textContent=t.selected_review?.text_utf8||'';
+ const projected=t.selected_review?.text_utf8;
+ $('reading-text').textContent=projected||t.asr.text||'Texto integral indisponível.';
+ $('reading-label').textContent=current&&projected?'Transcrição completa · revisão selecionada':'Transcrição completa · original';
+ $('reading-warning').hidden=!(t.warnings?.length || (current&&!projected));
+ $('reading-warning').textContent=current&&!projected?'O texto integral desta revisão não está disponível. A leitura mostra o original; as correções podem ser consultadas na inspeção.':t.warnings?.length?'O reconhecimento sinalizou trechos para conferência. Consulte os detalhes se desejar revisar.':'';
  $('warnings').textContent=(t.warnings||[]).join('\n')+(current&&!t.selected_review?.text_utf8?'\nProjeção integral da revisão indisponível; texto ASR original preservado acima.':'');
+ $('segments').replaceChildren();$('save').disabled=true;$('export-info').textContent='';$('verification-info').textContent='';
+}
+function renderSegments(t){
  const fragment=document.createDocumentFragment();
  for(const s of t.segments){
   const row=element('div');row.className='segment';const label=element('label',`${s.segment_id} · ${(s.start_ms/1000).toFixed(2)}–${(s.end_ms/1000).toFixed(2)} s · ${s.speaker_id?'Voz '+s.speaker_id:'voz desconhecida'}`);
@@ -90,8 +123,9 @@ async function open(id,version=-1,force=false){
   if(s.identity_confirmation)row.append(element('small','Confirmação registrada: '+JSON.stringify(s.identity_confirmation)));
   fragment.append(row);
  }
- $('segments').replaceChildren(fragment);$('save').disabled=true;$('export-info').textContent='';
+ $('segments').replaceChildren(fragment);
 }
+$('inspection').addEventListener('toggle',()=>{if($('inspection').open&&selected&&!$('segments').childElementCount)renderSegments(selected);});
 $('version').onchange=async()=>{try{await open(selected.transcript_id,Number($('version').value));}catch(e){failure(e);}finally{$('version').value=String(selected.selected_review?.version||0);}};
 $('review-form').addEventListener('submit',async e=>{
  e.preventDefault();if(!selected||!health||!dirty)return;
@@ -99,11 +133,11 @@ $('review-form').addEventListener('submit',async e=>{
  if(!changes.length){say('Nenhuma alteração de texto.');return;}
  $('save').disabled=true;
  try{await api.review(selected.transcript_id,selected.selected_review?.version||0,changes,$('reason').value);await open(selected.transcript_id,-1,true);say('Nova versão salva. Original v0 preservado.');}
- catch(e){if(e.status===409){$('conflict').hidden=false;say('Conflito de versão. Compare antes de descartar seu rascunho.');}else failure(e);$('save').disabled=false;}
+ catch(e){if(e.status===409){$('conflict').hidden=false;say('Conflito de versão. Compare antes de descartar seu rascunho.');}else failure(e);$('save').disabled=false;$('inspection').open=true;}
 });
 $('compare').onclick=async()=>{try{const t=await api.get(selected.transcript_id);$('remote-text').textContent=`Versão atual: ${t.selected_review?.version||0}\n`+t.segments.map(s=>`${s.segment_id}: ${s.text}`).join('\n');}catch(e){failure(e);}};
 $('discard').onclick=()=>open(selected.transcript_id).catch(failure);
-$('verify').onclick=async()=>{try{say('Integridade: '+JSON.stringify(await api.verify(selected.transcript_id)));}catch(e){failure(e);}};
+$('verify').onclick=async()=>{try{const result=await api.verify(selected.transcript_id);$('verification-info').textContent=JSON.stringify(result,null,2);say(result.status==='intact'?'Integridade conferida. A gravação e suas versões estão preservadas.':result.status==='unavailable'?'Não foi possível conferir todos os arquivos. Consulte os detalhes.':'A verificação encontrou divergências. Consulte os detalhes antes de usar o resultado.');}catch(e){failure(e);}};
 $('export').onclick=async()=>{
  try{
   const e=await api.export(selected.transcript_id,selected.selected_review?.version||0,$('format').value);
