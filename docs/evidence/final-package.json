@@ -1,0 +1,10 @@
+{
+  "status": "pass",
+  "source_sha": "043458719a0ca9ac4dff2c09abeb8b358fc7d125",
+  "ci_url": "https://github.com/jpereiratrindade/SSA/actions/runs/46955899147",
+  "package_sha256": "146db2165d5bedc347c5c4a74b948dc755d69b128b661a258a8d43d61b280b9a",
+  "web_bundle_sha256": "8b2b14396448566bbf18468847fe2d82f4c7e6694018547cad27de3cc6443c22",
+  "all_web_file_hashes_verified": true,
+  "binary_license_operations_present": true,
+  "remote_browser_status": "pass"
+}

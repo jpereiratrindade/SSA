@@ -22,3 +22,6 @@ Host nativo restrito a loopback com sessão e CSRF; token do kernel fica no serv
 [Instalação, execução e teste real](docs/operations.md),
 [ADRs](docs/adr/001-boundaries.md), [matriz de contratos](docs/contracts.md).
 Player/Range e seção Studio aguardam F2/F3; não são recursos implementados.
+
+Relatórios de aceitação: [F0](docs/acceptance-f0.md) e [F1](docs/acceptance-report.md),
+com comandos reproduzíveis, SHAs, CI e evidências sanitizadas.
