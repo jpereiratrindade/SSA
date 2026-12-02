@@ -1,0 +1,30 @@
+name: SSA C++26
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    container: fedora:44
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [release, sanitizers]
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/ci_toolchain.sh
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }} --parallel 2
+      - run: ctest --preset ${{ matrix.preset }} --output-on-failure
+      - name: Package
+        if: matrix.preset == 'release'
+        run: |
+          cmake --install build/release --prefix "$PWD/package"
+          cp THIRD_PARTY_NOTICES.md package/
+          tar -czf ssa-linux-dev.tar.gz package
+          sha256sum ssa-linux-dev.tar.gz > ssa-linux-dev.tar.gz.sha256
+      - uses: actions/upload-artifact@v4
+        if: matrix.preset == 'release'
+        with:
+          name: ssa-linux-dev
+          path: ssa-linux-dev.tar.gz*

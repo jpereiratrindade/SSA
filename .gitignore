@@ -1,0 +1,7 @@
+/build/
+/local/
+/package/
+/node_modules/
+/.venv/
+__pycache__/
+*.tar.gz
