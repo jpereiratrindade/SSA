@@ -27,3 +27,5 @@ Relatórios de aceitação: [F0](docs/acceptance-f0.md) e [F1](docs/acceptance-r
 com comandos reproduzíveis, SHAs, CI e evidências sanitizadas.
 
 Ajuste de leitura e identidade visual: [relatório de aceitação](docs/acceptance-reading-ui.md).
+
+Navegação por seções independentes: [relatório de aceitação](docs/acceptance-sections.md).

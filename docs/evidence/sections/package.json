@@ -1,0 +1,8 @@
+{
+  "status": "pass",
+  "package_sha256": "4185882700659954a9510b814b1d6b8ef882e751491b18bb620023ff7b82e33f",
+  "bundle_sha256": "65617d40bf5f2c624e6255613c94a158d2c6ecb651a5a0198c361731cba16f05",
+  "all_web_files_verified": true,
+  "browser": "158.0.8127.88",
+  "real_kernel_browser_status": "pass"
+}
