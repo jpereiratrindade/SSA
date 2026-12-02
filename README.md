@@ -25,3 +25,5 @@ Player/Range e seção Studio aguardam F2/F3; não são recursos implementados.
 
 Relatórios de aceitação: [F0](docs/acceptance-f0.md) e [F1](docs/acceptance-report.md),
 com comandos reproduzíveis, SHAs, CI e evidências sanitizadas.
+
+Ajuste de leitura e identidade visual: [relatório de aceitação](docs/acceptance-reading-ui.md).
