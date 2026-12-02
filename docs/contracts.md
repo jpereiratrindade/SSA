@@ -1,0 +1,26 @@
+# Matriz F0 — contratos e capacidades
+
+Baseline completo em contracts/compatibility.json. Rotas confirmadas no OpenAPI,
+interfaces/rest/main.cpp, src/core.cpp e testes do kernel. Mesmo formato
+health/doctor/capabilities: versão, readiness, asr, limites e diarização disponível.
+
+| Uso F1 | Contrato | Estado |
+|---|---|---|
+| Diagnóstico | GET health/doctor/capabilities | existente, read-only |
+| Upload | POST media octet-stream, X-Filename | existente, máximo 50 MiB/1 h |
+| Nova execução | POST jobs, Idempotency-Key | existente, 202 |
+| Acompanhamento | GET jobs, jobs/{id}; POST cancel/retry | existente, paginação |
+| Leitura | GET transcripts e transcripts/{id}?version | existente, 0 original, -1 atual |
+| Revisão | POST transcripts/{id}/reviews | existente, base_version, 409 |
+| Exportar/verificar | GET export?format&version, verify | existente, envelope UTF-8/digest |
+| Reprodução | GET mídia/metadados/Range | ausente, bloqueador F2 |
+| Perfil por job/build SHA | capabilities | global apenas; SHA runtime ausente |
+| Seção Studio | host autenticado + mesmo bundle | F3, sem mudanças em produção |
+
+Nenhuma lacuna exige incremento SSA-K para completar F1. O plano F2 requer issue,
+branch independente, contrato, testes ACL/Range/seek e compatibilidade CLI/MCP antes
+de pin novo; não há alteração antecipada no kernel.
+
+Lacuna de mídia registrada em [SSA-K #1](https://github.com/jpereiratrindade/SSA-K/issues/1).
+Proposta de SHA/build em capabilities ficará junto da evolução de compatibilidade;
+nenhuma mudança de domínio foi necessária neste marco.

@@ -16,6 +16,15 @@ jobs:
       - run: cmake --preset ${{ matrix.preset }}
       - run: cmake --build --preset ${{ matrix.preset }} --parallel 2
       - run: ctest --preset ${{ matrix.preset }} --output-on-failure
+      - run: npm ci && npm run check && npm test
+      - name: Real CPU kernel and browser
+        if: matrix.preset == 'release'
+        run: sh scripts/ci_real.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.preset == 'release'
+        with:
+          name: real-kernel-evidence
+          path: local/evidence/
       - name: Package
         if: matrix.preset == 'release'
         run: |

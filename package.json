@@ -1,0 +1,1 @@
+{"name":"sister-studio-audio","version":"0.1.0-dev","private":true,"type":"module","scripts":{"test":"node --test tests/client.test.js","check":"node --check web/js/app.js && node --check web/js/api/client.js"},"devDependencies":{"@playwright/test":"1.58.2"}}

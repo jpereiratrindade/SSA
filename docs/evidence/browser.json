@@ -1,0 +1,24 @@
+{
+  "status": "pass",
+  "browser": "153.0.8010.12",
+  "transcript_id": "3b67c8d716f040cf20d5c812d44394e7",
+  "job_id": "9a11ebaa9823c0ff85c9447723678fe8",
+  "fixture": "pt-1.wav",
+  "revision": 1,
+  "exports": [
+    "txt",
+    "json",
+    "srt",
+    "vtt",
+    "handoff"
+  ],
+  "checks": [
+    "real browser upload / CPU job / library / full ASR text",
+    "review / preserved original / two-tab 409 / draft and remote comparison",
+    "kernel export digests / integrity",
+    "keyboard focus / labels / mobile overflow",
+    "no external browser requests"
+  ],
+  "page_errors": [],
+  "external_requests": []
+}

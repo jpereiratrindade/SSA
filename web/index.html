@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SSA · Sister-Studio Audio</title><link rel="stylesheet" href="/css/app.css"><script type="module" src="/js/app.js"></script></head>
+<body>
+<header><div><span class="eyebrow">SISTER-STUDIO AUDIO · 0.1.0-dev</span><h1>SSA <span>Bancada de transcrição</span></h1></div><button id="logout" hidden>Sair</button></header>
+<p id="notice" role="status" aria-live="polite">Conectando à sessão local…</p>
+<section id="login-panel" hidden><h2>Acesso local</h2><p>Instalação mono-operador. Use o código do arquivo privado configurado no host SSA.</p><form id="login"><label>Código de acesso<input id="access-code" type="password" required autocomplete="current-password"></label><button>Entrar</button></form></section>
+<main id="workspace" hidden>
+<section class="connection"><div><span class="eyebrow">INSTÂNCIA DO KERNEL</span><p id="connection">Verificando compatibilidade…</p></div><button id="reconnect">Reconectar / atualizar</button><details><summary>Diagnóstico e limites efetivos</summary><pre id="diagnostics"></pre></details></section>
+<div class="columns">
+<aside>
+<section><h2>Nova transcrição</h2><p>Áudio ou vídeo · processamento local pelo SSA-K</p><form id="ingest">
+<label>Arquivo<input id="media" type="file" accept="audio/*,video/*,.mkv,.mov,.avi" required></label>
+<label>Idioma<select id="language"><option value="pt">Português</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></label>
+<label>Índice da faixa de áudio<input id="track" type="number" value="0" min="0" max="99" required></label>
+<label class="check"><input id="diarization" type="checkbox" disabled> Agrupar vozes anônimas</label>
+<p id="limits"></p><button id="submit-job" disabled>Enviar e transcrever</button></form>
+<button id="resume-submit" hidden>Consultar / repetir submissão pendente</button><p id="upload-status" role="status"></p>
+</section>
+<section><h2>Acervo</h2><p>Transcrições da instância e proprietário configurados.</p><div id="library"></div><nav aria-label="Páginas do acervo"><button id="library-prev">Anterior</button><button id="library-next">Próxima</button></nav></section>
+</aside>
+<section class="review"><div class="section-heading"><h2>Revisão</h2><span id="version-label">Nenhum item aberto</span></div><p id="empty">Envie uma mídia ou abra uma transcrição do acervo.</p>
+<div id="editor" hidden><p id="source"></p><div class="toolbar"><label>Versão<select id="version"></select></label><button id="verify">Verificar integridade</button></div><p id="warnings" class="warning"></p><details open><summary>Texto ASR integral · original imutável</summary><pre id="full-text" class="transcript"></pre></details><details id="review-full" hidden><summary>Texto integral da revisão projetado pelo kernel</summary><pre id="review-text" class="transcript"></pre></details>
+<p>Edite os segmentos abaixo. Palavras sem âncora permanecem no texto integral. Reprodução audiovisual será habilitada após contrato de mídia no SSA-K (F2).</p><form id="review-form"><div id="segments"></div><label>Motivo da revisão<input id="reason" maxlength="500" value="Revisão pelo SSA"></label><button id="save" disabled>Salvar nova versão</button></form>
+<div id="conflict" hidden class="warning"><p>Conflito 409: outra sessão salvou uma versão. Seu rascunho foi preservado abaixo.</p><button id="compare">Consultar versão atual para comparação</button><pre id="remote-text" class="transcript"></pre><button id="discard">Descartar rascunho e abrir versão atual</button></div>
+<div class="toolbar"><label>Formato<select id="format"><option>txt</option><option>json</option><option>srt</option><option>vtt</option><option>handoff</option></select></label><button id="export">Exportar versão selecionada</button></div><pre id="export-info"></pre></div>
+</section>
+<aside><section><h2>Processamento</h2><p>Estados e fases informados pelo kernel. Atualização a cada 3 s; reconexão com espera progressiva.</p><div id="jobs"></div><nav aria-label="Páginas de jobs"><button id="jobs-prev">Anterior</button><button id="jobs-next">Próxima</button></nav></section></aside>
+</div>
+</main><footer>Simples, leve. Sempre pronto. Sempre incompleto! <span>F1 · standalone · sem identificação humana habilitada</span></footer>
+</body></html>

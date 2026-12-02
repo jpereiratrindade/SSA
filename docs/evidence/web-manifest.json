@@ -1,0 +1,17 @@
+{
+  "artifact": "ssa-web/0.1.0-dev",
+  "bundle_sha256": "01db9195baa25a032bc8b630cca04357d8588f03e7a5c70f10d53a33cf875518",
+  "files": {
+    "css/app.css": "7c8777509f9548e78b16f24be8dab25c445e5e4f62bb14a563927d97bde63a6b",
+    "index.html": "f50f93ae1504e10c946379f4f4625b52709c39ee3f5cd2c723054d5c6ecfe848",
+    "js/api/client.js": "e1cfa0e3f59699f30788f4c2faea0f99f39c2acf6341f1ca7d5ab6a2fee36739",
+    "js/app.js": "95bccaf2494c5af957610ab772511e087bef5972190e37babc21e4e6e3423a65"
+  },
+  "compatibility": {
+    "kernel_repository": "jpereiratrindade/SSA-K",
+    "kernel_sha": "c3ee6056743abe0a480c94e5cea6b8781c1e75b6",
+    "kernel_version": "0.1.0-dev",
+    "transcript_schema": "ssak.transcript/1.0",
+    "openapi_sha256": "9a7cc9a83a030ff77c8eecadf2292049825a3aefffe6685659a18537f0ae19cc"
+  }
+}

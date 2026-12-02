@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-02",
+  "ssa": {"repository":"git@github.com:jpereiratrindade/SSA.git","visibility":"public (already existed, empty)","branch":"main","initial_workspace":"empty, no git metadata","bootstrap":"046035b"},
+  "kernel": {"sha":"c3ee6056743abe0a480c94e5cea6b8781c1e75b6","branch":"main","worktree":"clean","ci":"https://github.com/jpereiratrindade/SSA-K/actions/runs/46931235214","conclusion":"success"},
+  "studio": {"sha":"59c1cf674b322f4ff2bc2abad8edbbf518743877","branch":"main","worktree":"clean","ci":"https://github.com/jpereiratrindade/sister-studio/actions/runs/46874803566","conclusion":"success","runtime":"LAN ports 18013/18043/18014, no login per ENGINEERING.md; SECURITY.md recommends gateway HTTPS"},
+  "production_changes": false,
+  "port_8790_at_inventory":"free",
+  "governance_read": ["SSA-K/AGENTS.md","SSA-K/SECURITY.md","Sister-Studio/AGENTS.md","Sister-Studio/SECURITY.md","Sister-Studio/docs/governance/ENGINEERING.md","Sister-Studio/docs/governance/DATA_PROTECTION.md","Sister-Studio/config/local_resources.json"],
+  "kernel_gap":"https://github.com/jpereiratrindade/SSA-K/issues/1"
+}

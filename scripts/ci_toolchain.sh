@@ -2,7 +2,7 @@
 set -eu
 # GCC's linker scripts live in gcc, but the shared sanitizer runtimes are split
 # packages in Fedora. Test the installed pair, not just header availability.
-dnf -y install gcc-c++ libasan libubsan cmake ninja-build sqlite-devel openssl-devel json-devel ffmpeg-free python3 python3-pip git
+dnf -y install gcc-c++ libasan libubsan cmake ninja-build sqlite-devel openssl-devel json-devel ffmpeg-free python3 python3-pip git nodejs npm
 test "$(g++ -dumpfullversion | cut -d. -f1)" = 16
 compiler_version=$(rpm -q --qf '%{VERSION}-%{RELEASE}' gcc)
 test "$(rpm -q --qf '%{VERSION}-%{RELEASE}' libasan)" = "$compiler_version"

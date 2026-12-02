@@ -1,0 +1,6 @@
+{
+  "kernel_url": "http://127.0.0.1:8788",
+  "kernel_token_file": "/absolute/private/operator-token",
+  "access_file": "/absolute/private/ssa-access",
+  "port": 8790
+}
