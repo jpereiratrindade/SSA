@@ -1,0 +1,112 @@
+{
+  "kernel_sha": "6db2d4bb76563e911ba575245b7dd999cee09679",
+  "offline_environment": true,
+  "checks": {
+    "metadata_contract": {
+      "status": "pass",
+      "checks": [
+        "ACL read/write",
+        "UTF-8 limits / validation",
+        "simultaneous saves: 200 + 409",
+        "original and all five exports unchanged",
+        "verify intact",
+        "persistence checked by consumer harness"
+      ]
+    },
+    "owner_and_session_isolation": "pass",
+    "idempotency_cancel_retry": "pass",
+    "video_offset_no_audio": {
+      "status": "pass",
+      "offset_ms": 1936,
+      "fixture": "delayed.mp4 (derived video, real JFK audio)"
+    },
+    "host_restart_job_recovery": "pass",
+    "missing_model_failure": {
+      "status": "pass",
+      "code": "MODEL_UNAVAILABLE",
+      "http_status": 503
+    },
+    "cli_rest_compatibility": "pass",
+    "metadata_backup_restore": "pass",
+    "metadata_kernel_restart_and_delete": "pass"
+  },
+  "capabilities": {
+    "asr": {
+      "device": "cpu",
+      "download_on_inference": false,
+      "lazy": true,
+      "model_available": true,
+      "model_residency": false,
+      "precision": "int8",
+      "threads": 2,
+      "worker_available": true
+    },
+    "database": "3.51.2",
+    "diarization_available": false,
+    "ffmpeg": true,
+    "free_bytes": 90014892032,
+    "interfaces": [
+      "CLI",
+      "REST",
+      "MCP via official SDK bridge"
+    ],
+    "kernel_version": "0.1.0-dev",
+    "liveness": true,
+    "max_duration_ms": 3600000,
+    "max_jobs_hour": 240,
+    "max_media_bytes": 52428800,
+    "max_owner_bytes": 1073741824,
+    "readiness": true,
+    "single_writer": true,
+    "transcript_metadata": "ssak.transcript-metadata/1"
+  },
+  "f0": {
+    "transcript_id": "e60ce0382afb1c4a0dc6adb4f02d90d0",
+    "source_sha256": "c76df150e5e3477b612b8ecd6a70a1344cbfbc8e447c22d0438348996dd6222b",
+    "digest": "4efae1d2f337446e2fd92a2a8220c24c095bf0611b0ac453ae254a8332fefcf9",
+    "segments": 29,
+    "exports": [
+      "txt",
+      "json",
+      "srt",
+      "vtt",
+      "handoff"
+    ],
+    "verify": "intact"
+  },
+  "browser": {
+    "status": "pass",
+    "browser": "158.0.8127.88",
+    "transcript_id": "db5f6c7e0222cd2f19c83b296871d7b6",
+    "job_id": "67c44dde08fe4c43d71c5f2187c919fe",
+    "fixture": "pt-1.wav",
+    "revision": 1,
+    "exports": [
+      "txt",
+      "json",
+      "srt",
+      "vtt",
+      "handoff"
+    ],
+    "checks": [
+      "metadata fields persisted / human title in library / two-tab metadata 409 / principles and navigation SVG icons",
+      "independent full-width sections / active navigation / direct links / history / draft preserved between sections",
+      "real browser upload / CPU job / named library and jobs / full ASR text first / collapsed inspection",
+      "review / preserved original / two-tab 409 / draft and remote comparison",
+      "kernel export digests / integrity",
+      "keyboard focus / labels / mobile overflow",
+      "no external browser requests"
+    ],
+    "page_errors": [],
+    "external_requests": []
+  },
+  "fixture": {
+    "name": "CML-TTS Portuguese ground_truth pt-0/pt-1",
+    "license": "CC BY 4.0",
+    "purpose": "ASR only; no human voice identification",
+    "sha256": [
+      "c76df150e5e3477b612b8ecd6a70a1344cbfbc8e447c22d0438348996dd6222b",
+      "260b0bdeb9b86e237c4680cb5e03f8a861d7095426c5ada5adc215505d84a29b"
+    ]
+  }
+}

@@ -1,8 +1,8 @@
 # Aceitação — metadados e ajustes visuais / 2026-12-03
 
 Marco retomado do registro work-in-progress-metadata.md. Perfil 0.1.0-dev.
-SSA: main, implementação identificada pelo commit que adiciona este relatório;
-SHA final e CI registrados em evidence/metadata/ci.json após publicação.
+SSA: main, implementação 9714de94e494bf9ba4b62fd62ddfbb6712917a1a.
+CI final em evidence/metadata/ci.json; este fechamento é commit documental.
 SSA-K: branch feat/transcript-metadata, SHA em contracts/compatibility.json.
 Studio: baseline 59c1cf674b322f4ff2bc2abad8edbbf518743877, sem alterações nesta etapa.
 
@@ -21,7 +21,7 @@ Originais e cinco exports não recebem campos descritivos nem mudam de digest.
 | Reinício, backup/restauração e exclusão | pass | real-kernel.json, instâncias descartáveis |
 | Release/sanitizers, segurança e JS locais | pass | CTest 3/3 em ambos perfis/repos; quatro testes JS |
 | CPU/CLI/MCP kernel | pass | smoke real do kernel, stdio e HTTP |
-| CI remoto/pacote | blocked | aguardando execuções desta publicação |
+| CI remoto/pacote | pass | release/sanitizers verdes nos dois repos; pacote baixado e conferido |
 | Atualização da demo instalada | blocked | preservada; requer janela sem jobs e backup |
 | F2/player, F3/Studio e identificação humana | blocked | fora deste incremento; lacunas anteriores preservadas |
 
@@ -65,3 +65,27 @@ UI; rollback de kernel exige validação própria. Demo 8792 e seus jobs/acervo
 preservados. Próximo passo operacional: backup via kernel, janela sem jobs,
 atualização coordenada e smoke; nenhuma autorização para alterar produção foi
 inferida. Critérios A01–A18 anteriores não são reclassificados por esta etapa.
+
+CI final SSA: [47092822496](https://github.com/jpereiratrindade/SSA/actions/runs/47092822496),
+SSA-K: [47092523483](https://github.com/jpereiratrindade/SSA-K/actions/runs/47092523483).
+Kernel publicado em [PR #4](https://github.com/jpereiratrindade/SSA-K/pull/4), sem merge
+em main. SSA fixa 6db2d4bb76563e911ba575245b7dd999cee09679, contrato e digest atualizados.
+[Ensaio local](evidence/metadata/real-kernel.json),
+[browser local](evidence/metadata/browser.json),
+[ensaio remoto](evidence/metadata/ci-real-kernel.json),
+[browser remoto](evidence/metadata/ci-browser.json),
+[pacote](evidence/metadata/package.json),
+[desktop](evidence/metadata/metadata-desktop.png).
+Pacote SHA-256 cea739853278ccc5733f8a5b130b8b9b1d259168a606eaa5777ed9868b87ac6c;
+checksum de distribuição, todos os assets e pin de compatibilidade conferidos.
+Chromium remoto 158.0.8127.88, local 153.0.8010.12. Árvore de implementação limpa
+após publicação; nenhum serviço ativo foi atualizado.
+
+Plano de atualização da demo: identificar instâncias/versões e consultar jobs
+pela REST autorizada; aguardar ausência de queued/running/cancelling; produzir
+backup pela API administrativa e registrar versões/digests; preparar pacotes em
+prefixo novo; somente em janela autorizada trocar kernel/host e verificar login,
+acervo, metadados, exportação e integridade. Preservar prefixo anterior e backup.
+Falha de sessão/ACL/digest exige retorno do host anterior mantendo kernel novo;
+retorno do kernel somente com restauração validada em cópia isolada. Nada desta
+sequência operacional foi executado sobre a demo ativa nesta retomada.
