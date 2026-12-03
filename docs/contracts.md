@@ -30,3 +30,14 @@ O contrato atual lista IDs/data/digest; o SSA consulta transcritos pela REST par
 obter metadados humanos, com deduplicação e cache de até 100 resumos em memória.
 Jobs pendentes sem nome conhecido nesta sessão mostram a data de envio; o kernel
 precisa expor resumos de mídia para recuperar seus nomes antes da conclusão.
+
+## Incremento de metadados — 2026-12-03
+
+Baseline passa à branch SSA-K `feat/transcript-metadata`, SHA completo no manifesto.
+GET/POST transcripts/{id}/metadata usa ssak.transcript-metadata/1, fields completos
+e base_version; escrita concorrente retorna METADATA_CONFLICT 409. Capability
+transcript_metadata indica suporte. GET transcripts passa a incluir source
+(filename/duration_ms) e metadata nullable. Sem alteração dos exports ou v0.
+ADR-005 e operations.md detalham limites, backup, exclusão e rollback. Os itens
+anteriores descrevem F1; este incremento adiciona contexto e resumos ao acervo,
+mas nomes de jobs pendentes e GET mídia/Range seguem pendentes.

@@ -138,3 +138,21 @@ python3 tests/package_recovery.py \
 Esse teste exige a demonstração previamente alimentada e encerrada, e recusa
 portas ocupadas. Ele inicia apenas os processos próprios, compara leitura/revisão,
 exportação e integridade na sequência atual/anterior/atual e encerra os processos.
+
+## Informações por transcrição
+
+Kernel com capability `transcript_metadata: ssak.transcript-metadata/1` permite
+salvar título, projeto, participantes declarados, local, etiquetas e notas.
+São contexto declarado, sem confirmação de identidade vocal. Campos ficam no
+kernel; rascunhos somente na memória da aba. Versão dos metadados é independente
+da revisão textual. Em 409, copie o rascunho desejado antes de recarregar.
+Salvar revisão textual preserva rascunho de informações ainda não salvo.
+
+Os cinco exports mantêm conteúdo e digest: não incluem estes campos. Leia-os
+pelo endpoint `/v1/transcripts/{id}/metadata` para consumo separado. Backup do
+kernel inclui os registros; restauração segue procedimento SSA-K com instância
+parada e credenciais separadas. Exclusão do transcrito remove seus metadados.
+Rollback da UI pode manter kernel novo; rollback do kernel exige validação
+própria antes de abrir acervo com novos tipos de registro. Não reiniciar demo
+ativa para aplicar somente assets; atualizar pacote/kernel após CI e janela
+sem jobs, preservando acervo e backup.

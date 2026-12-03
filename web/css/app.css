@@ -137,3 +137,31 @@ footer { padding: 18px 32px; display: flex; justify-content: space-between; gap:
  .item-actions { justify-content: flex-start; }
  #new-transcription #submit-job { width: 100%; min-width: 0; }
 }
+
+/* Shared visual vocabulary: small line icons, always accompanied by text. */
+.icon { width: 21px; height: 21px; flex: 0 0 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sidebar nav .icon { color: #8bd3f2; }
+.principles-title { font-size: 9px; font-weight: 750; letter-spacing: .1em; color: #8bb1cb; }
+.principles ul { list-style: none; padding: 0; margin: 12px 0 20px; display: grid; gap: 10px; }
+.principles li { display: flex; align-items: center; gap: 10px; }
+.principles .icon { color: #8bd3f2; }
+/* Use the workspace for content, with a quieter page frame. */
+.topbar { min-height: 56px; padding-block: 8px; }
+main { max-width: none; padding: 22px 28px 32px; }
+.pageintro { margin-bottom: 18px; align-items: center; }
+.pageintro .eyebrow { display: none; }
+h1 { font-size: 28px; margin: 0 0 6px; }
+.pageintro p { margin: 0; }
+.review { padding: 22px 28px; }
+.section-heading { padding-bottom: 14px; }
+.section-heading .eyebrow { display: none; }
+.section-heading h2 { margin: 0; font-size: 21px; }
+#library .item, #jobs .item { padding-block: 16px; }
+.record-details { margin-top: 18px; padding-block: 14px; }
+#metadata-summary { display: inline; font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 12px; overflow-wrap: anywhere; }
+#metadata-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.metadata-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 20px; }
+.metadata-grid .wide { grid-column: 1/-1; }
+.metadata-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+#metadata-status { color: var(--teal); font-size: 12px; }
+@media(max-width:680px) { main { padding: 18px 14px; } .review { padding: 18px; } .metadata-grid { grid-template-columns: minmax(0,1fr); } .connection { margin-top: 12px; } .sidebar nav .icon { width: 18px; height: 18px; flex-basis: 18px; } }

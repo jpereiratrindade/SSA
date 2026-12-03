@@ -4,7 +4,7 @@ set -eu
 dnf -y install chromium
 mkdir -p local
 git clone https://github.com/jpereiratrindade/SSA-K.git local/kernel
-git -C local/kernel checkout c3ee6056743abe0a480c94e5cea6b8781c1e75b6
+git -C local/kernel checkout 6db2d4bb76563e911ba575245b7dd999cee09679
 cmake -S local/kernel -B local/kernel/build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build local/kernel/build/release --parallel 2
 ctest --test-dir local/kernel/build/release --output-on-failure

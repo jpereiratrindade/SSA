@@ -6,7 +6,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--kernel-root',type=Path,required=True);p.add_argument('--model',type=Path,required=True);p.add_argument('--python',type=Path,required=True)
 p.add_argument('--directory',type=Path,default=Path('local/demo'));p.add_argument('--port',type=int,default=8790);p.add_argument('--kernel-port',type=int,default=28788)
 a=p.parse_args();root=Path(__file__).resolve().parents[1];a.kernel_root=a.kernel_root.resolve();a.model=a.model.resolve();a.python=Path(os.path.abspath(a.python));d=a.directory.resolve()
-assert subprocess.check_output(['git','-C',str(a.kernel_root),'rev-parse','HEAD'],text=True).strip()=='c3ee6056743abe0a480c94e5cea6b8781c1e75b6','Use the pinned kernel'
+assert subprocess.check_output(['git','-C',str(a.kernel_root),'rev-parse','HEAD'],text=True).strip()=='6db2d4bb76563e911ba575245b7dd999cee09679','Use the pinned kernel'
 assert a.model.is_dir() and a.python.is_file(),'Model and Python must be prepared explicitly'
 for port in (a.port,a.kernel_port):
  with socket.socket() as s:s.bind(('127.0.0.1',port))

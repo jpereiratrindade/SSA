@@ -2,7 +2,7 @@
 """Isolated, real SSA-K + installed SSA. Preparation is explicit, no runtime downloads.
 SSAK_ROOT, SSAK_MODEL, SSAK_PYTHON, SSA_FIXTURES must be supplied.
 """
-import hashlib,json,os,socket,subprocess,tempfile,time,urllib.request,urllib.error
+import hashlib,json,os,shutil,socket,subprocess,tempfile,time,urllib.request,urllib.error
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 kernel=Path(os.environ['SSAK_ROOT']).resolve()
@@ -24,7 +24,7 @@ expected_fixtures={'pt-0.wav':'c76df150e5e3477b612b8ecd6a70a1344cbfbc8e447c22d04
 for name,digest in expected_fixtures.items():
  assert hashlib.sha256((fixtures/name).read_bytes()).hexdigest()==digest, 'Public fixture changed: '+name
 report={'kernel_sha':subprocess.check_output(['git','-C',str(kernel),'rev-parse','HEAD'],text=True).strip(),'offline_environment':True,'checks':{}}
-assert report['kernel_sha']=='c3ee6056743abe0a480c94e5cea6b8781c1e75b6'
+assert report['kernel_sha']=='6db2d4bb76563e911ba575245b7dd999cee09679'
 with tempfile.TemporaryDirectory(prefix='ssa-real-') as tmp:
  t=Path(tmp);procs=[]
  env={**os.environ,'HF_HUB_OFFLINE':'1','TRANSFORMERS_OFFLINE':'1','HF_DATASETS_OFFLINE':'1'}
@@ -40,10 +40,10 @@ with tempfile.TemporaryDirectory(prefix='ssa-real-') as tmp:
   subprocess.run(['cmake','--install',str(kernel/'build/release'),'--prefix',str(t/'kernel-prefix')],check=True,stdout=subprocess.DEVNULL)
   subprocess.run(['cmake','--install',str(root/'build/release'),'--prefix',str(t/'ssa-prefix')],check=True,stdout=subprocess.DEVNULL)
   kp=port();kbase=f'http://127.0.0.1:{kp}'
-  alice,bob=os.urandom(32).hex(),os.urandom(32).hex()
-  config={'data_dir':str(t/'kernel-data'),'model':str(model),'worker':str(t/'kernel-prefix/share/ssak/adapters/asr_worker.py'),'python':str(python),'port':kp,'device':'cpu','precision':'int8','threads':2,'credentials':{alice:'alice',bob:'bob'}}
+  alice,bob,admin=os.urandom(32).hex(),os.urandom(32).hex(),os.urandom(32).hex()
+  config={'data_dir':str(t/'kernel-data'),'model':str(model),'worker':str(t/'kernel-prefix/share/ssak/adapters/asr_worker.py'),'python':str(python),'port':kp,'device':'cpu','precision':'int8','threads':2,'credentials':{alice:'alice',bob:'bob',admin:'local'}}
   (t/'kernel.json').write_text(json.dumps(config))
-  spawn([t/'kernel-prefix/bin/ssakd','--config',t/'kernel.json'],'kernel.log')
+  kernelproc=spawn([t/'kernel-prefix/bin/ssakd','--config',t/'kernel.json'],'kernel.log')
   ah={'Authorization':'Bearer '+alice};wait_ready(kbase,ah)
   health,_=call(kbase,'/v1/capabilities',headers=ah);assert health['readiness'];report['capabilities']=health
   def wait_job(base,j,h):
@@ -61,6 +61,9 @@ with tempfile.TemporaryDirectory(prefix='ssa-real-') as tmp:
    assert hashlib.sha256(e['content'].encode()).hexdigest()==e['content_sha256']
   verify,_=call(kbase,f"/v1/transcripts/{tr['transcript_id']}/verify",headers=ah);assert verify['status']=='intact'
   report['f0']={'transcript_id':tr['transcript_id'],'source_sha256':tr['source']['sha256'],'digest':tr['integrity']['content_sha256'],'segments':len(tr['segments']),'exports':['txt','json','srt','vtt','handoff'],'verify':verify['status']}
+  metadata_env={**env,'SSAK_URL':kbase,'SSAK_TOKEN':alice,'SSAK_OTHER_TOKEN':bob,'SSAK_TRANSCRIPT':tr['transcript_id']}
+  contract=json.loads(subprocess.check_output([str(python),str(kernel/'tests/metadata.py')],env=metadata_env,text=True))
+  report['checks']['metadata_contract']=contract
   def host(name,token,kernel_url=None):
    hp=port();base=f'http://127.0.0.1:{hp}'
    (t/(name+'-token')).write_text(token);(t/(name+'-token')).chmod(0o600)
@@ -132,6 +135,29 @@ with tempfile.TemporaryDirectory(prefix='ssa-real-') as tmp:
   # CLI compatibility against the same isolated instance.
   cli=json.loads(subprocess.check_output([str(t/'kernel-prefix/bin/ssak'),'transcripts','get',tr['transcript_id']],env={**env,'SSAK_URL':kbase,'SSAK_TOKEN':alice}))
   assert cli['integrity']==tr['integrity'];report['checks']['cli_rest_compatibility']='pass'
+  # Isolated kernel restart: metadata persists without changing immutable transcript.
+  kernelproc.terminate();kernelproc.wait(timeout=15)
+  kernelproc=spawn([t/'kernel-prefix/bin/ssakd','--config',t/'kernel.json'],'kernel-restart.log');wait_ready(kbase,ah)
+  persisted,_=call(kbase,f"/v1/transcripts/{tr['transcript_id']}/metadata",headers=ah)
+  assert persisted['version']==1 and persisted['fields']['title']=='Ensaio de campo'
+  original_after,_=call(kbase,f"/v1/transcripts/{tr['transcript_id']}",headers=ah);assert original_after==tr
+  # Restore only an API-created backup of the disposable test archive.
+  backup,_=call(kbase,'/v1/backups','POST',{'name':'metadata-check'},{'Authorization':'Bearer '+admin})
+  assert backup['complete']
+  shutil.copytree(t/'kernel-data/backups/metadata-check',t/'restored-data')
+  restorecfg={**config,'data_dir':str(t/'restored-data'),'port':port()}
+  (t/'restore.json').write_text(json.dumps(restorecfg))
+  restored=spawn([t/'kernel-prefix/bin/ssakd','--config',t/'restore.json'],'restore.log')
+  restorebase=f"http://127.0.0.1:{restorecfg['port']}";wait_ready(restorebase,ah)
+  restored_metadata,_=call(restorebase,f"/v1/transcripts/{tr['transcript_id']}/metadata",headers=ah)
+  assert restored_metadata==persisted
+  restored_original,_=call(restorebase,f"/v1/transcripts/{tr['transcript_id']}",headers=ah);assert restored_original==tr
+  restored_verify,_=call(restorebase,f"/v1/transcripts/{tr['transcript_id']}/verify",headers=ah);assert restored_verify['status']=='intact'
+  restored.terminate();restored.wait(timeout=15)
+  report['checks']['metadata_backup_restore']='pass'
+  # Delete a disposable metadata-bearing transcript and verify cleanup via public API.
+  subprocess.run([str(python),str(kernel/'tests/metadata.py')],env={**metadata_env,'SSAK_TRANSCRIPT':tv['transcript_id'],'SSAK_METADATA_DELETE':'1'},check=True)
+  report['checks']['metadata_kernel_restart_and_delete']='pass'
   # Do not write transcript text or credentials into public evidence.
   report['fixture']={'name':'CML-TTS Portuguese ground_truth pt-0/pt-1','license':'CC BY 4.0','purpose':'ASR only; no human voice identification','sha256':[hashlib.sha256((fixtures/f'pt-{i}.wav').read_bytes()).hexdigest() for i in range(2)]}
   (evidence/'real-kernel.json').write_text(json.dumps(report,indent=2)+'\n')

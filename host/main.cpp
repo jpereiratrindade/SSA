@@ -60,8 +60,8 @@ static void error(httplib::Response &res, int status, const std::string &code) {
  res.set_content(json{{"code",code},{"message",code},{"retryable",status==503},{"request_id",random_id()}}.dump(), "application/json");
 }
 static bool allowed(const std::string &method, const std::string &path) {
- if (method == "GET") return std::regex_match(path, std::regex(R"(/v1/(health|doctor|capabilities|jobs|transcripts|jobs/[a-zA-Z0-9-]+|transcripts/[a-zA-Z0-9-]+(/(segments|verify|export))?))"));
- if (method == "POST") return path=="/v1/media" || path=="/v1/jobs" || std::regex_match(path, std::regex(R"(/v1/(jobs/[a-zA-Z0-9-]+/(cancel|retry)|transcripts/[a-zA-Z0-9-]+/reviews))"));
+ if (method == "GET") return std::regex_match(path, std::regex(R"(/v1/(health|doctor|capabilities|jobs|transcripts|jobs/[a-zA-Z0-9-]+|transcripts/[a-zA-Z0-9-]+(/(segments|verify|export|metadata))?))"));
+ if (method == "POST") return path=="/v1/media" || path=="/v1/jobs" || std::regex_match(path, std::regex(R"(/v1/(jobs/[a-zA-Z0-9-]+/(cancel|retry)|transcripts/[a-zA-Z0-9-]+/(reviews|metadata)))"));
  return false;
 }
 struct Session { std::string csrf; Clock::time_point expires; };

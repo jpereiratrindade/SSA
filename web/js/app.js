@@ -1,6 +1,7 @@
 import {Client} from './api/client.js';
 import {duration,dateTime,jobStatus,jobError} from './presentation.js';
 const api=new Client(), $=id=>document.getElementById(id);
+let recordMetadata, metadataDirty=false;
 let health, selected, dirty=false, latest=0, pending, timer, failures=0, authenticated=false, busy=false, submittedJobId;
 const offsets={transcripts:0,jobs:0},next={};
 const metadata=new Map(),metadataPending=new Map(),jobNames=new Map();
@@ -15,7 +16,7 @@ function failure(e){say(`${e.code||'ERRO'}: ${e.message}${e.requestId?' · pedid
 function showLogin(){authenticated=false;clearTimeout(timer);$('workspace').hidden=true;$('logout').hidden=true;$('login-panel').hidden=false;}
 function element(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;}
 function button(text,fn){const b=element('button',text);b.type='button';b.addEventListener('click',()=>Promise.resolve().then(fn).catch(failure));return b;}
-function protectDraft(){return !dirty || confirm('Descartar o rascunho não salvo?');}
+function protectDraft(){return !(dirty||metadataDirty) || confirm('Descartar o rascunho não salvo?');}
 const views={
  'transcription':{hash:'#/transcricao',title:'Transcrição',description:'Leia o texto completo e revise quando desejar.'},
  'new-transcription':{hash:'#/nova',title:'Nova transcrição',description:'Envie um áudio ou vídeo para transcrever localmente.'},
@@ -72,19 +73,21 @@ async function listing(kind){
   const ids=[...new Set(result.items.map(item=>item.transcript_id).filter(Boolean))];
   for(let start=0;start<ids.length;start+=3)await Promise.all(ids.slice(start,start+3).map(describe));
   for(const item of result.items){
+    if(kind==='transcripts'&&item.source){const m=remember({transcript_id:item.transcript_id,source:item.source});m.fields=item.metadata?.fields;}
     const row=element('div');row.className='item';row.setAttribute('role','listitem');
     const info=element('div');info.className='item-info';
     const actions=element('div');actions.className='item-actions';
     const meta=item.transcript_id?metadata.get(item.transcript_id):undefined;
     if(kind==='transcripts'){
-      info.append(element('strong',meta?.filename||'Transcrição de '+dateTime(item.created_at)),element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}${dateTime(item.created_at)}`));
+      info.append(element('strong',item.metadata?.fields?.title||meta?.filename||'Transcrição de '+dateTime(item.created_at)),element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}${dateTime(item.created_at)}`));
+      if(item.metadata?.fields){const f=item.metadata.fields;const context=[f.project,f.location,...f.tags].filter(Boolean);if(context.length)info.append(element('small',context.join(' · ')));}
       const openButton=button('Ler transcrição',()=>open(item.transcript_id));openButton.dataset.transcriptId=item.transcript_id;actions.append(openButton);
       const details=element('details');details.append(element('summary','Identificação e integridade'),element('small',item.transcript_id),element('small',`SHA-256 ${item.integrity.content_sha256}`));row.append(details);
     }else{
       row.dataset.jobId=item.job_id;row.dataset.state=item.state;
       if(item.job_id===submittedJobId)$('upload-status').textContent=item.state==='completed'?'Transcrição concluída. Você já pode ler o resultado.':jobStatus(item)+'.';
       const status=element('span',jobStatus(item));status.className='job-state '+item.state;
-      info.append(status,element('strong',meta?.filename||jobNames.get(item.job_id)||'Gravação enviada em '+dateTime(item.created_at)));
+      info.append(status,element('strong',meta?.fields?.title||meta?.filename||jobNames.get(item.job_id)||'Gravação enviada em '+dateTime(item.created_at)));
       info.append(element('small',`${meta?.duration_ms!==undefined?duration(meta.duration_ms)+' · ':''}Enviado em ${dateTime(item.created_at)}`));
       if(item.state==='completed')info.append(element('small','Transcrição disponível para leitura.'));
       if(item.state==='queued')info.append(element('small','Aguardando o processamento local.'));
@@ -131,11 +134,15 @@ $('ingest').addEventListener('submit',async e=>{
 async function open(id,version=-1,force=false){
  if(!force&&!protectDraft())return;
  const t=await api.get(id,version);remember(t);
+ const keepMetadataDraft=force&&metadataDirty&&selected?.transcript_id===id;
+ const m=health?.transcript_metadata==='ssak.transcript-metadata/1'?await api.metadata(id):undefined;
  if(version===-1||!selected||selected.transcript_id!==id)latest=t.selected_review?.version||0;
  selected=t;dirty=false;
+ if(!keepMetadataDraft){metadataDirty=false;recordMetadata=m;renderMetadata();}
  $('empty').hidden=true;$('editor').hidden=false;$('conflict').hidden=true;
+ $('record-details').open=false;
  $('inspection').open=false;$('source-details').open=false;
- $('document-title').textContent=t.source.filename;
+ $('document-title').textContent=m?.fields.title||t.source.filename;
  $('document-summary').textContent=`${duration(t.source.duration_ms)} · ${t.processing.language==='pt'?'Português':t.processing.language}`;
  const current=t.selected_review?.version||0;
  $('version-label').textContent=`v${current}${current===0?' · original imutável':''}`;
@@ -150,6 +157,33 @@ async function open(id,version=-1,force=false){
  $('warnings').textContent=(t.warnings||[]).join('\n')+(current&&!t.selected_review?.text_utf8?'\nProjeção integral da revisão indisponível; texto ASR original preservado acima.':'');
  $('segments').replaceChildren();$('save').disabled=true;$('export-info').textContent='';$('verification-info').textContent='';navigate('transcription');
 }
+const metadataKeys=['title','project','participants','location','tags','notes'];
+function renderMetadata(){
+ const available=!!recordMetadata;
+ $('metadata-fields').disabled=!available;
+ for(const key of metadataKeys)$('meta-'+key).value=key==='tags'?(recordMetadata?.fields.tags||[]).join(', '):recordMetadata?.fields[key]||'';
+ $('metadata-summary').textContent=[recordMetadata?.fields.project,...(recordMetadata?.fields.tags||[])].filter(Boolean).join(' · ');
+ $('metadata-status').textContent=available?'':'Esta versão do SSA-K ainda não oferece metadados. Atualize o kernel para salvar informações.';
+ $('save-metadata').disabled=true;
+}
+$('metadata-form').addEventListener('input',()=>{metadataDirty=true;$('save-metadata').disabled=false;});
+$('metadata-form').addEventListener('submit',async event=>{
+ event.preventDefault();if(!selected||!recordMetadata)return;
+ const fields=Object.fromEntries(metadataKeys.map(key=>[key,$('meta-'+key).value.trim()]));
+ fields.tags=fields.tags.split(',').map(tag=>tag.trim()).filter(Boolean);
+ const bytes=value=>new TextEncoder().encode(value).length;
+ if(fields.tags.length>20||new Set(fields.tags).size!==fields.tags.length||fields.tags.some(tag=>bytes(tag)>128)||metadataKeys.filter(key=>key!=='tags').some(key=>bytes(fields[key])>(key==='notes'?8000:512))){$('metadata-status').textContent='Confira os limites: até 20 etiquetas distintas (128 bytes cada), 512 bytes por campo e 8.000 bytes nas notas.';return;}
+ $('save-metadata').disabled=true;
+ try{
+  recordMetadata=await api.saveMetadata(selected.transcript_id,recordMetadata.version,fields);metadataDirty=false;renderMetadata();
+  $('document-title').textContent=recordMetadata.fields.title||selected.source.filename;
+  $('metadata-status').textContent='Informações salvas.';await refresh();
+ }catch(e){$('save-metadata').disabled=false;$('metadata-status').textContent=e.status===409?'Outra sessão alterou estas informações. Seu rascunho foi preservado. Copie o que deseja manter antes de recarregar.':e.message;if(e.status!==409)failure(e);}
+});
+$('reload-metadata').onclick=async()=>{
+ if(metadataDirty&&!confirm('Descartar o rascunho de informações e recarregar o que está salvo?'))return;
+ try{recordMetadata=await api.metadata(selected.transcript_id);metadataDirty=false;renderMetadata();$('document-title').textContent=recordMetadata.fields.title||selected.source.filename;}catch(e){failure(e);}
+};
 function renderSegments(t){
  const fragment=document.createDocumentFragment();
  for(const s of t.segments){
@@ -184,5 +218,5 @@ $('export').onclick=async()=>{
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=element('a');a.href=url;a.download=`${selected.transcript_id}-v${e.selected_version}.${e.format==='handoff'?'handoff.json':e.format}`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }catch(e){failure(e);}
 };
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(dirty||metadataDirty){e.preventDefault();e.returnValue='';}});
 start().catch(e=>{if(e.status===401){showLogin();say('Entre para acessar a instância local.');}else failure(e);});

@@ -41,8 +41,37 @@ try{
  assert.match(await tab.locator('#library .item').filter({has:tab.locator(`[data-transcript-id="${tid}"]`)}).locator('.item-info > strong').textContent(),/pt-1\.wav/);
  await tab.locator('#inspection > summary').click();
  await tab.locator('#segments textarea').first().waitFor();
+ // Both tabs loaded metadata version 0; save descriptive context independently of text.
+ await page.locator('#record-details > summary').click();
+ await page.locator('#meta-title').fill('Entrevista de campo · teste SSA');
+ await page.locator('#meta-project').fill('Projeto de teste');
+ await page.locator('#meta-participants').fill('Participante declarado');
+ await page.locator('#meta-location').fill('Campo experimental');
+ await page.locator('#meta-tags').fill('campo, entrevista');
+ await page.locator('#meta-notes').fill('Contexto do registro público de teste.');
+ await page.locator('#save-metadata').click();await page.locator('#metadata-status').filter({hasText:'Informações salvas.'}).waitFor();
+ assert.equal(await page.locator('#document-title').textContent(),'Entrevista de campo · teste SSA');
+ await tab.locator('#record-details > summary').click();await tab.locator('#meta-notes').fill('Rascunho concorrente de metadados');
+ await tab.locator('#save-metadata').click();await tab.locator('#metadata-status').filter({hasText:'Outra sessão'}).waitFor();
+ assert.equal(await tab.locator('#meta-notes').inputValue(),'Rascunho concorrente de metadados');
+ tab.once('dialog',d=>d.accept());await tab.locator('#reload-metadata').click();
+ await tab.waitForFunction(()=>document.getElementById('meta-title').value==='Entrevista de campo · teste SSA');
+ await page.screenshot({path:evidence+'/metadata-desktop.png',fullPage:true});
+ await page.locator('#record-details > summary').click();
+ assert.equal(await page.locator('.principles .icon').count(),3);
+ assert.equal(await page.locator('.sidebar nav .icon').count(),4);
+ await page.locator('.sidebar nav a[href="#/acervo"]').click();
+ const named=page.locator('#library .item').filter({has:page.locator(`[data-transcript-id="${tid}"]`)});
+ await named.locator('.item-info > strong').filter({hasText:'Entrevista de campo · teste SSA'}).waitFor();
+ assert.match(await named.textContent(),/Projeto de teste.*campo.*entrevista/s);
+ await named.getByRole('button',{name:'Ler transcrição'}).click();
+ await page.locator('#reading-text').waitFor();await page.locator('#inspection > summary').click();await page.locator('#segments textarea').first().waitFor();
+ await page.locator('#record-details > summary').click();await page.locator('#meta-notes').fill('Rascunho preservado ao salvar texto');
  const first=page.locator('#segments textarea').first();await first.fill((await first.inputValue())+' Revisão de teste SSA.');await page.locator('#save').click();
  await page.locator('#version-label').filter({hasText:'v1'}).waitFor();
+ assert.equal(await page.locator('#meta-notes').inputValue(),'Rascunho preservado ao salvar texto');
+ await page.locator('#record-details > summary').click();await page.locator('#reload-metadata').click();
+ await page.waitForFunction(()=>document.getElementById('meta-notes').value==='Contexto do registro público de teste.');
  const reviewed=await page.evaluate(async id=>(await fetch('/api/v1/transcripts/'+id+'?version=1')).json(),tid);
  assert.equal(await page.locator('#reading-text').textContent(),reviewed.selected_review?.text_utf8||reviewed.asr.text);
  await page.locator('#inspection > summary').click();
@@ -98,7 +127,7 @@ try{
  // No accessible controls without labels; browser semantics, no external assets.
  assert.equal(await page.locator('input:not([type=hidden]),select,textarea').evaluateAll(nodes=>nodes.filter(n=>!n.labels?.length&&!n.getAttribute('aria-label')).length),0);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- await fs.writeFile(evidence+'/browser.json',JSON.stringify({status:'pass',browser:browser.version(),transcript_id:tid,job_id:jobId,fixture:'pt-1.wav',revision:1,exports,checks:['independent full-width sections / active navigation / direct links / history / draft preserved between sections', 'real browser upload / CPU job / named library and jobs / full ASR text first / collapsed inspection','review / preserved original / two-tab 409 / draft and remote comparison','kernel export digests / integrity','keyboard focus / labels / mobile overflow','no external browser requests'],page_errors:errors,external_requests:external},null,2)+'\n');
+ await fs.writeFile(evidence+'/browser.json',JSON.stringify({status:'pass',browser:browser.version(),transcript_id:tid,job_id:jobId,fixture:'pt-1.wav',revision:1,exports,checks:['metadata fields persisted / human title in library / two-tab metadata 409 / principles and navigation SVG icons','independent full-width sections / active navigation / direct links / history / draft preserved between sections', 'real browser upload / CPU job / named library and jobs / full ASR text first / collapsed inspection','review / preserved original / two-tab 409 / draft and remote comparison','kernel export digests / integrity','keyboard focus / labels / mobile overflow','no external browser requests'],page_errors:errors,external_requests:external},null,2)+'\n');
  // Dismiss dirty tab's beforeunload only when closing the test.
  tab.on('dialog',d=>d.accept());
 }finally{await browser.close();}

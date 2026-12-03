@@ -38,6 +38,8 @@ export class Client {
   async health() {return compatible(await this.request('/api/v1/health'));}
   async list(kind,offset=0) {return page(await this.request(`/api/v1/${kind}?offset=${offset}&limit=10`));}
   async get(id,version=-1) {return transcript(await this.request(`/api/v1/transcripts/${encodeURIComponent(id)}?version=${version}`));}
+  metadata(id) {return this.request(`/api/v1/transcripts/${encodeURIComponent(id)}/metadata`);}
+  saveMetadata(id,base_version,fields) {return this.json(`/api/v1/transcripts/${encodeURIComponent(id)}/metadata`,{base_version,fields});}
   upload(file) {return this.request('/api/v1/media',{method:'POST',body:file,headers:{'Content-Type':'application/octet-stream','X-Filename':encodeURIComponent(file.name)},timeout:120000});}
   submit(payload,key) {return this.json('/api/v1/jobs',payload,{'Idempotency-Key':key});}
   action(id,action) {return this.json(`/api/v1/jobs/${encodeURIComponent(id)}/${action}`,{});}

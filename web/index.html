@@ -7,8 +7,8 @@
 <aside class="sidebar" aria-label="Navegação principal">
 <a class="brand" href="#/transcricao" aria-label="SSA — Sister-Studio Audio"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 17v6m6-13v20m6-25v30m6-21v12m6-17v22m6-14v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span><small>SISTER-STUDIO</small><strong>SSA</strong></span></a>
 <p class="sidebar-subtitle">Áudio, texto e escuta.</p>
-<nav><a class="active" href="#/transcricao"><span aria-hidden="true">≡</span> Transcrição</a><a href="#/nova"><span aria-hidden="true">＋</span> Nova transcrição</a><a href="#/acervo"><span aria-hidden="true">▤</span> Acervo</a><a href="#/processamento"><span aria-hidden="true">◷</span> Processamento</a></nav>
-<div class="sidebar-bottom"><p>Simples, leve.<br>Sempre pronto.<br>Sempre incompleto!</p><small>SISTER-STUDIO AUDIO · 0.1.0-dev</small></div>
+<nav><a class="active" href="#/transcricao"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6Z M14 3v5h4 M9 12h6 M9 16h6"/></svg> Transcrição</a><a href="#/nova"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16 M4 12h16"/></svg> Nova transcrição</a><a href="#/acervo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v4H3Z M5 9v12h14V9 M9 13h6"/></svg> Acervo</a><a href="#/processamento"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg> Processamento</a></nav>
+<div class="sidebar-bottom"><div class="principles" aria-label="Princípios de desenvolvimento"><span class="principles-title">NOSSOS PRINCÍPIOS</span><ul><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4C11 3 4 8 5 15c1 4 5 5 8 3 5-3 7-8 7-14Z M4 21 16 9 M9 16v-5 M9 16h5"/></svg><span>Simples, leve.</span></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span>Sempre pronto.</span></li><li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8a9 9 0 1 0 0 8 M20 3v6h-6"/></svg><span>Sempre incompleto!</span></li></ul></div><small>SISTER-STUDIO AUDIO · 0.1.0-dev</small></div>
 </aside>
 <div class="content">
 <header class="topbar"><div><span class="crumb-root">SSA</span><span class="crumb-slash">/</span><strong id="section-crumb">Transcrição</strong></div><span class="local-pill">Operação local</span><button id="logout" class="quiet" hidden>Sair</button></header>
@@ -21,6 +21,16 @@
 <div id="empty" class="empty"><p>Abra uma transcrição do acervo ou envie uma gravação para começar.</p><a class="button-link" href="#/acervo">Abrir acervo</a><a class="text-link" href="#/nova">Nova transcrição</a></div>
 <div id="editor" hidden>
 <div class="toolbar"><label>Versão<select id="version"></select></label><span id="document-summary"></span></div>
+<details id="record-details" class="disclosure record-details"><summary>Informações desta transcrição <span id="metadata-summary"></span></summary>
+<p>Dê um título e registre o contexto da gravação. Essas informações acompanham o registro no acervo; o arquivo e o texto original são preservados.</p>
+<form id="metadata-form"><fieldset id="metadata-fields"><div class="metadata-grid">
+<label>Título<input id="meta-title" maxlength="512" placeholder="Como você quer encontrar esta transcrição"></label>
+<label>Projeto<input id="meta-project" maxlength="512" placeholder="Projeto ou coleção"></label>
+<label>Participantes<input id="meta-participants" maxlength="512" placeholder="Nomes informados por você"></label>
+<label>Local<input id="meta-location" maxlength="512" placeholder="Local ou contexto da gravação"></label>
+<label class="wide">Etiquetas<input id="meta-tags" maxlength="2600" placeholder="Separe por vírgulas, até 20 etiquetas"></label>
+<label class="wide">Notas<textarea id="meta-notes" maxlength="8000" rows="3" placeholder="Assunto, observações e informações úteis para a consulta"></textarea></label>
+</div><div class="metadata-actions"><button id="save-metadata" disabled>Salvar informações</button><button id="reload-metadata" type="button" class="quiet">Recarregar informações salvas</button><span id="metadata-status" role="status"></span></div></fieldset></form></details>
 <p id="reading-warning" class="warning" hidden></p>
 <article class="reading" aria-label="Transcrição completa"><h3 id="reading-label">Transcrição completa</h3><pre id="reading-text" class="transcript"></pre></article>
 <div class="export-toolbar"><label>Formato de exportação<select id="format"><option>txt</option><option>json</option><option>srt</option><option>vtt</option><option>handoff</option></select></label><button id="export">Exportar transcrição</button></div><pre id="export-info"></pre>

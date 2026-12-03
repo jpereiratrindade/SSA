@@ -1,7 +1,7 @@
 {
   "kernel_repository": "jpereiratrindade/SSA-K",
-  "kernel_sha": "c3ee6056743abe0a480c94e5cea6b8781c1e75b6",
+  "kernel_sha": "6db2d4bb76563e911ba575245b7dd999cee09679",
   "kernel_version": "0.1.0-dev",
   "transcript_schema": "ssak.transcript/1.0",
-  "openapi_sha256": "9a7cc9a83a030ff77c8eecadf2292049825a3aefffe6685659a18537f0ae19cc"
+  "openapi_sha256": "a930b6ccf6925875ed0a57e85efed3068400bfaa41f463606bf58bffb5f3a629"
 }
